@@ -1,5 +1,5 @@
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { BtnMain } from '@/components/ui/buttons/btn-main';
 import { BtnSecondary } from '@/components/ui/buttons/btn-secondary';
@@ -22,6 +22,7 @@ function formatEvidenceDate(value) {
 
 export function StartFixDrawer({
   control,
+  initialNotification = null,
   evidenceFiles = [],
   evidenceLoading = false,
   evidenceError = '',
@@ -55,7 +56,9 @@ export function StartFixDrawer({
   const [savingNote, setSavingNote] = useState(false);
   const [fileOpeningId, setFileOpeningId] = useState('');
   const [fileOpenError, setFileOpenError] = useState('');
-  const [notesEvidenceId, setNotesEvidenceId] = useState('');
+  const [showSupersederUploadHint, setShowSupersederUploadHint] = useState(false);
+  const [notesEvidenceId, setNotesEvidenceId] = useState(() => initialNotification?.note ? initialNotification.evidence.id : '');
+  const [initialNoteId, setInitialNoteId] = useState(() => initialNotification?.note?.id || '');
   const [supersedingEvidenceId, setSupersedingEvidenceId] = useState('');
   const [highlightedEvidenceId, setHighlightedEvidenceId] = useState('');
   const [updatingSatisfaction, setUpdatingSatisfaction] = useState(false);
@@ -69,12 +72,32 @@ export function StartFixDrawer({
   const highlightTimeoutRef = useRef(null);
   const rejectionDialogRef = useRef(null);
   const [expandedControlId, setExpandedControlId] = useState(null);
-  const [expandedEvidenceControlId, setExpandedEvidenceControlId] = useState(null);
+  const [expandedEvidenceControlId, setExpandedEvidenceControlId] = useState(() => initialNotification ? control?.id : null);
   const showControl = control && expandedControlId === control.id;
   const showEvidence = control && expandedEvidenceControlId === control.id;
-  const canReviewEvidence = reviewerRole === 'owner' || reviewerRole === 'msp_admin';
-  const canAddEvidenceNote = ['owner', 'msp_admin', 'technician'].includes(reviewerRole);
+  const canReviewEvidence = !readOnly && (reviewerRole === 'owner' || reviewerRole === 'msp_admin');
+  const canAddEvidenceNote = !readOnly && ['owner', 'msp_admin', 'technician'].includes(reviewerRole);
+  const uploadLocked = !supersedingEvidenceId && evidenceFiles.some((evidence) => (
+    evidence.approvalStatus === 'rejected' && !evidence.supersededById
+  ));
   useBodyScrollLock(Boolean(control));
+
+  useEffect(() => {
+    if (!showSupersederUploadHint || !uploadLocked) return undefined;
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') setShowSupersederUploadHint(false);
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [showSupersederUploadHint, uploadLocked]);
+
+  useEffect(() => {
+    if (!initialNotification || initialNotification.note || evidenceLoading) return undefined;
+    const frame = window.requestAnimationFrame(() => {
+      evidenceItemRefs.current.get(initialNotification.evidence.id)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [initialNotification, evidenceLoading]);
 
   if (!control) return null;
 
@@ -191,7 +214,7 @@ export function StartFixDrawer({
     event.preventDefault();
     const subject = noteSubject.trim();
     const note = noteDraft.trim();
-    if (!subject || !note || savingNote) return;
+    if (!note || savingNote) return;
 
     setSavingNote(true);
     setNoteError('');
@@ -245,19 +268,34 @@ export function StartFixDrawer({
 
   const beginSuperseding = (evidence) => {
     clearFile();
+    setShowSupersederUploadHint(false);
     setSupersedingEvidenceId(evidence.id);
     requestAnimationFrame(() => uploadSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
+  };
+
+  const handleUploadAreaClick = () => {
+    if (uploadLocked) setShowSupersederUploadHint(true);
+  };
+
+  const handleUploadAreaKeyDown = (event) => {
+    if (uploadLocked && (event.key === 'Enter' || event.key === ' ')) {
+      event.preventDefault();
+      setShowSupersederUploadHint(true);
+    }
   };
 
   const scrollToEvidence = (evidenceId) => {
     window.clearTimeout(highlightTimeoutRef.current);
     setExpandedEvidenceControlId(control.id);
+    setHighlightedEvidenceId('');
     window.requestAnimationFrame(() => {
-      const target = evidenceItemRefs.current.get(evidenceId);
-      if (!target) return;
-      setHighlightedEvidenceId(evidenceId);
-      target.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      highlightTimeoutRef.current = window.setTimeout(() => setHighlightedEvidenceId(''), 1800);
+      window.requestAnimationFrame(() => {
+        const target = evidenceItemRefs.current.get(evidenceId);
+        if (!target) return;
+        setHighlightedEvidenceId(evidenceId);
+        target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        highlightTimeoutRef.current = window.setTimeout(() => setHighlightedEvidenceId(''), 1800);
+      });
     });
   };
 
@@ -279,8 +317,8 @@ export function StartFixDrawer({
       }
       setSatisfactionSuccess(
         control.tenantControlStatus === 'satisfied'
-          ? 'Control marked unsatisfied.'
-          : 'Control marked satisfied.'
+          ? 'Control marked as unmet.'
+          : 'Control marked as met.'
       );
     } catch {
       setSatisfactionError('Unable to update this control. Please try again.');
@@ -358,7 +396,7 @@ export function StartFixDrawer({
             </div>
             {canReviewEvidence && (
               <button
-                className="start-fix-control-satisfaction"
+                className={`start-fix-control-satisfaction${control.tenantControlStatus === 'satisfied' ? ' is-warning' : ''}`}
                 type="button"
                 disabled={updatingSatisfaction || (control.tenantControlStatus !== 'satisfied' && evidenceLoading)}
                 onClick={toggleControlSatisfaction}
@@ -366,8 +404,8 @@ export function StartFixDrawer({
                 {updatingSatisfaction
                   ? 'Updating...'
                   : control.tenantControlStatus === 'satisfied'
-                    ? 'Mark control unsatisfied'
-                    : 'Mark control satisfied'}
+                    ? 'Mark control unmet'
+                    : 'Mark control met'}
               </button>
             )}
             {satisfactionError && (
@@ -416,7 +454,7 @@ export function StartFixDrawer({
                   const unreadNotesCount = evidence.notes?.filter((note) => note.isUnread).length ?? 0;
                   return (
                   <li
-                    className={`start-fix-evidence-item${highlightedEvidenceId === evidence.id ? ' is-chain-highlighted' : ''}`}
+                    className={`start-fix-evidence-item${highlightedEvidenceId === evidence.id || initialNotification?.evidence.id === evidence.id ? ' is-chain-highlighted' : ''}`}
                     key={evidence.id}
                     ref={(element) => {
                       if (element) evidenceItemRefs.current.set(evidence.id, element);
@@ -579,7 +617,6 @@ export function StartFixDrawer({
                           value={noteSubject}
                           onChange={(event) => setNoteSubject(event.target.value)}
                           maxLength={120}
-                          required
                         />
                         <label className="start-fix-evidence-note-label" htmlFor={`evidence-note-${evidence.id}`}>Note</label>
                         <textarea
@@ -591,7 +628,7 @@ export function StartFixDrawer({
                           rows={3}
                         />
                         {noteError && <p className="start-fix-evidence-message is-error" role="alert">{noteError}</p>}
-                        <button className="start-fix-evidence-action is-note" type="submit" disabled={savingNote || !noteSubject.trim() || !noteDraft.trim()}>
+                        <button className="start-fix-evidence-action is-note" type="submit" disabled={savingNote || !noteDraft.trim()}>
                           {savingNote ? 'Saving...' : 'Save note'}
                         </button>
                       </form>
@@ -652,13 +689,32 @@ export function StartFixDrawer({
         {!readOnly && <div className="upload-cont" ref={uploadSectionRef}>
           {supersedingEvidenceId && (
             <div className="start-fix-superseding-banner">
-              <span>Creating a superseder for {evidenceFiles.find((item) => item.id === supersedingEvidenceId)?.fileName || 'rejected evidence'}.</span>
-              <button type="button" onClick={() => setSupersedingEvidenceId('')}>Cancel</button>
+              <div className="start-fix-superseding-message">
+                <svg 
+                  viewBox="0 -960 960 960" 
+                  aria-hidden="true"
+                  >
+                  <path d="M440-280h80v-240h-80v240Zm68.5-331.5Q520-623 520-640t-11.5-28.5Q497-680 480-680t-28.5 11.5Q440-657 440-640t11.5 28.5Q463-600 480-600t28.5-11.5ZM480-80q-83 0-156-31.5T197-197q-54-54-85.5-127T80-480q0-83 31.5-156T197-763q54-54 127-85.5T480-880q83 0 156 31.5T763-763q54 54 85.5 127T880-480q0 83-31.5 156T763-197q-54 54-127 85.5T480-80Zm0-80q134 0 227-93t93-227q0-134-93-227t-227-93q-134 0-227 93t-93 227q0 134 93 227t227 93Zm0-320Z" />
+                </svg>
+                <span>Creating a superseder for {evidenceFiles.find((item) => item.id === supersedingEvidenceId)?.fileName || 'rejected evidence'}.</span>
+              </div>
+              <button type="button" onClick={() => {
+                setSupersedingEvidenceId('');
+                setShowSupersederUploadHint(false);
+              }}>Cancel</button>
             </div>
           )}
           <div className="upload-heading">UPLOAD EVIDENCE FILE</div>
           <div className="upload-wrapper">
-            <div className="upload-img">
+            <div
+              className={`upload-img${uploadLocked ? ' is-locked' : ''}`}
+              onClick={handleUploadAreaClick}
+              onKeyDown={handleUploadAreaKeyDown}
+              role={uploadLocked ? 'button' : undefined}
+              tabIndex={uploadLocked ? 0 : undefined}
+              aria-disabled={uploadLocked || undefined}
+              aria-haspopup={uploadLocked ? 'dialog' : undefined}
+            >
               <div className="upload-icon-box">
                 <svg xmlns="http://www.w3.org/2000/svg" 
                   viewBox="0 -960 960 960" 
@@ -693,10 +749,42 @@ export function StartFixDrawer({
                 className="file-hidden-input" 
                 accept=".pdf,.csv,.txt,.xlsx,.png,.jpg,.jpeg,application/pdf,text/csv,application/csv,text/plain,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,image/png,image/jpeg"
                 onChange={handleFileChange} 
+                disabled={uploadLocked}
               />
             </div>
           </div>
         </div>}
+
+        {showSupersederUploadHint && uploadLocked && (
+          <div
+            className="superseder-upload-hint-overlay"
+            role="presentation"
+            onMouseDown={(event) => {
+              if (event.target === event.currentTarget) setShowSupersederUploadHint(false);
+            }}
+          >
+            <section
+              className="superseder-upload-hint-panel"
+              role="dialog"
+              aria-modal="true"
+              aria-label="Upload guidance"
+              aria-describedby={`superseder-upload-hint-message-${control.id}`}
+            >
+              <button
+                className="superseder-upload-hint-close"
+                type="button"
+                aria-label="Close upload guidance"
+                autoFocus
+                onClick={() => setShowSupersederUploadHint(false)}
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg>
+              </button>
+              <p id={`superseder-upload-hint-message-${control.id}`}>
+                You cannot upload another file when a rejected file has not been updated. Click 'show evidence' to view the file and create a superseder.
+              </p>
+            </section>
+          </div>
+        )}
 
         {/* Action Button Footer */}
         {!readOnly && <div className="drawer-actions">
@@ -713,8 +801,12 @@ export function StartFixDrawer({
         {notesEvidenceId && (
           <NotesViewer
             evidence={evidenceFiles.find((item) => item.id === notesEvidenceId)}
+            initialNoteId={initialNoteId}
             loading={evidenceLoading}
-            onClose={() => setNotesEvidenceId('')}
+            onClose={() => {
+              setNotesEvidenceId('');
+              setInitialNoteId('');
+            }}
             onMarkRead={onMarkNoteRead}
           />
         )}

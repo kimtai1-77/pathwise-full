@@ -9,7 +9,7 @@
   width: min(100%, 1600px);
   min-height: calc(100vh - 124px);
   flex-direction: column;
-  gap: 20px;
+  gap: 24px;
   margin: 0 auto;
   padding: 24px 28px 40px;
 }
@@ -29,35 +29,31 @@
   color: var(--error-500);
 }
 
-.viewed-link-strategies {
-  min-width: 0;
-}
-
-.viewed-link-strategies-heading {
+.link-timer-cont {
   display: flex;
-  min-height: 44px;
+  min-height: 48px;
   align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  margin-bottom: 12px;
+  justify-content: center;
+  padding: 8px 14px;
 }
 
-.viewed-link-strategies-heading h1 {
+.msp-dashboard .viewed-link-countdown {
   margin: 0;
-  color: var(--nt-900);
-  font-size: 1.8rem;
-}
-
-.viewed-link-strategies-heading > span {
-  flex: 0 0 auto;
   color: var(--nt-600);
   font-size: 1.2rem;
+  text-align: center;
 }
 
-.viewed-link-strategies-list {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+.msp-dashboard .viewed-link-countdown.is-days {
+  color: var(--success-500);
+}
+
+.msp-dashboard .viewed-link-countdown.is-hours {
+  color: var(--warning-500);
+}
+
+.msp-dashboard .viewed-link-countdown.is-minutes {
+  color: var(--error-500);
 }
 
 .viewed-link-footer {

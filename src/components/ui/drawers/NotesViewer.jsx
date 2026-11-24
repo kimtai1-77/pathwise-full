@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock.js';
 import './styles/NotesViewer.css';
 
@@ -14,15 +14,24 @@ function noteSubject(note) {
   return bodyLine || 'Untitled note';
 }
 
-export function NotesViewer({ evidence, loading = false, onClose, onMarkRead }) {
+export function NotesViewer({ evidence, loading = false, onClose, onMarkRead, initialNoteId }) {
   useBodyScrollLock(true);
 
   const [expandedNoteId, setExpandedNoteId] = useState('');
   const [readNoteIds, setReadNoteIds] = useState(() => new Set());
   const [error, setError] = useState('');
+  const initialNoteButtonRef = useRef(null);
+  const initialNoteOpenedRef = useRef(false);
   const notes = [...(evidence?.notes || [])].sort((first, second) => (
     new Date(second.createdAt).getTime() - new Date(first.createdAt).getTime()
   ));
+
+  useEffect(() => {
+    if (!initialNoteId || loading || initialNoteOpenedRef.current || !initialNoteButtonRef.current) return;
+    initialNoteOpenedRef.current = true;
+    initialNoteButtonRef.current.click();
+    initialNoteButtonRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, [initialNoteId, loading, evidence]);
 
   async function toggleNote(note) {
     const shouldExpand = expandedNoteId !== note.id;
@@ -75,23 +84,21 @@ export function NotesViewer({ evidence, loading = false, onClose, onMarkRead }) 
               return (
                 <li className="notes-viewer-item" key={note.id}>
                   <button
+                    ref={note.id === initialNoteId ? initialNoteButtonRef : undefined}
                     className={`notes-viewer-summary${isUnread ? ' is-unread' : ''}${isExpanded ? ' is-expanded' : ''}`}
                     type="button"
                     aria-expanded={isExpanded}
-                    aria-controls={`notes-viewer-note-${note.id}`}
                     onClick={() => void toggleNote(note)}
                   >
                     <span className="notes-viewer-subject">{noteSubject(note)}</span>
-                    <span className="notes-viewer-preview">{note.note}</span>
+                    {isExpanded ? (
+                      <span className="notes-viewer-full-body">{note.note}</span>
+                    ) : (
+                      <span className="notes-viewer-preview">{note.note}</span>
+                    )}
                     <time dateTime={note.createdAt}>{formatNoteDate(note.createdAt)}</time>
+                    {isExpanded && <span className="notes-viewer-author">{note.createdBy}</span>}
                   </button>
-                  {isExpanded && (
-                    <article className="notes-viewer-detail" id={`notes-viewer-note-${note.id}`}>
-                      <h3>{noteSubject(note)}</h3>
-                      <p>{note.note}</p>
-                      <footer>{note.createdBy} · {formatNoteDate(note.createdAt)}</footer>
-                    </article>
-                  )}
                 </li>
               );
             })}

@@ -3,7 +3,7 @@ import { useState } from 'react';
 import './styles/ControlsImplemented.css';
 
 const ControlsImplemented = ({
-  heading = "Control Fully Implemented & Verified",
+  heading = "Strategy Fully Implemented & Verified",
   canReset = false,
   onReset,
 }) => {

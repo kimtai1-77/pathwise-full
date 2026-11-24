@@ -7,7 +7,7 @@ export default function OverallScore({ scores = [] }) {
   const radius = 52;
   const circumference = 2 * Math.PI * radius;
   const strokeDashoffset = circumference - (score / 100) * circumference;
-  const scoreClass = score >= 80 ? 'score-green' : score >= 50 ? 'score-orange' : 'score-red';
+  const scoreClass = score > 80 ? 'score-green' : score < 40 ? 'score-red' : 'score-orange';
 
   return (
     <div className={`overall-score ${scoreClass}`} role="img" aria-label={`${score}% overall score`}>

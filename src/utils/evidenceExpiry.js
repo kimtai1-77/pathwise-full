@@ -101,6 +101,7 @@ export function buildEvidenceHistoryEntries(evidenceFiles, expirationEvents, rev
         id: `renewal-${event.id}`,
         evidenceId: evidence.id,
         timestamp: event.createdAt,
+        eventType: 'renewal',
         event: 'Evidence renewed',
         fileName: evidence.fileName,
         details: previousEvent

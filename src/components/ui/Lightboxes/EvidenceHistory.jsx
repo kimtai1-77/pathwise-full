@@ -119,6 +119,7 @@ export function EvidenceHistory({
                     <th scope="col">File</th>
                     <th scope="col">Details</th>
                     <th scope="col">Updated by</th>
+                    <th scope="col">Renewed by</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -142,7 +143,8 @@ export function EvidenceHistory({
                         </button>
                       </td>
                       <td>{entry.details || '—'}</td>
-                      <td>{entry.actor || 'Unknown user'}</td>
+                      <td>{entry.eventType === 'renewal' ? '—' : entry.actor || 'Unknown user'}</td>
+                      <td>{entry.eventType === 'renewal' ? entry.actor || 'Unknown user' : '—'}</td>
                     </tr>
                   ))}
                 </tbody>

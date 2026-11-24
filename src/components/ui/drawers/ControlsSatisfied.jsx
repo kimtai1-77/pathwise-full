@@ -101,7 +101,7 @@ export function ControlsSatisfied({
         <header className="controls-satisfied-header">
           <div>
             <span className="controls-satisfied-eyebrow">IMPLEMENTED CONTROLS</span>
-            <h2 id="controls-satisfied-title">Satisfied controls ({controls.length})</h2>
+            <h2 id="controls-satisfied-title">Met controls ({controls.length})</h2>
             <p>{strategyName}</p>
           </div>
           <button className="controls-satisfied-close" type="button" onClick={onClose} aria-label="Close satisfied controls">

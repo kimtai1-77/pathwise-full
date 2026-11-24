@@ -67,17 +67,6 @@ const authenticatedHandler = withSupabase({ auth: 'user' }, async (req, ctx) => 
     if (!data || data.length < 1000) break
   }
 
-  for (let offset = 0; offset < filePaths.length; offset += 100) {
-    const { error } = await ctx.supabaseAdmin.storage
-      .from('compliance_evidence')
-      .remove(filePaths.slice(offset, offset + 100))
-
-    if (error) {
-      console.error('Tenant evidence storage cleanup failed', error)
-      return errorResponse('Could not remove tenant evidence files. Tenant data was retained; try again.', 502)
-    }
-  }
-
   const { data: deletedTenant, error: deleteError } = await ctx.supabase
     .from('tenants')
     .delete()
@@ -88,9 +77,20 @@ const authenticatedHandler = withSupabase({ auth: 'user' }, async (req, ctx) => 
 
   if (deleteError) {
     console.error('Tenant row deletion failed', deleteError)
-    return errorResponse('Evidence files were removed, but the tenant could not be deleted. Try again.', 500)
+    return errorResponse('The tenant could not be deleted. Evidence files were retained.', 500)
   }
   if (!deletedTenant) return errorResponse('Tenant not found or you do not have permission', 404)
+
+  for (let offset = 0; offset < filePaths.length; offset += 100) {
+    const { error } = await ctx.supabaseAdmin.storage
+      .from('compliance_evidence')
+      .remove(filePaths.slice(offset, offset + 100))
+
+    if (error) {
+      console.error('Tenant evidence storage cleanup failed', { tenantId, remainingPaths: filePaths.slice(offset), error })
+      return Response.json({ tenant_deleted: true, error: 'The tenant was removed, but some evidence files could not be deleted. Contact support.' }, { status: 502 })
+    }
+  }
 
   return Response.json({ ok: true })
 })

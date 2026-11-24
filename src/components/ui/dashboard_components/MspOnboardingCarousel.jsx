@@ -115,7 +115,7 @@ export default function MspOnboardingCarousel({
                 ref={fileInputRef}
                 className="msp-onboarding__file-input"
                 type="file"
-                accept="image/png,image/jpeg,image/svg+xml"
+                accept="image/png,image/jpeg,image/webp,image/svg+xml"
                 onChange={onLogoChange}
               />
               {logoPreview ? (
@@ -123,7 +123,7 @@ export default function MspOnboardingCarousel({
               ) : (
                 <>
                   <strong>Choose a logo</strong>
-                  <span>PNG, JPG or SVG · Maximum 5 MB</span>
+                  <span>PNG, JPG, WebP or SVG · Maximum 5 MB</span>
                 </>
               )}
             </label>

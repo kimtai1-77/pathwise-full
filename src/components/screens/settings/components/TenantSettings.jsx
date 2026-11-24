@@ -20,6 +20,7 @@ export function TenantSettings({
   const [removeTarget, setRemoveTarget] = useState(null);
   const [removeError, setRemoveError] = useState('');
   const [isRemoving, setIsRemoving] = useState(false);
+  const [cleanupWarning, setCleanupWarning] = useState('');
   useBodyScrollLock(Boolean(renameTarget || removeTarget));
 
   useEffect(() => {
@@ -80,6 +81,7 @@ export function TenantSettings({
         setRemoveError(result?.error || 'Unable to remove this tenant.');
         return;
       }
+      setCleanupWarning(result.warning || '');
       setRemoveTarget(null);
       setExpandedTenantId(null);
     } catch {
@@ -104,6 +106,7 @@ export function TenantSettings({
         </div>
       </div>
 
+      {cleanupWarning && <p className="profile-settings-message is-error" role="alert">{cleanupWarning}</p>}
       <div className="tenant-settings-list" role="list" aria-label="Tenants">
         {tenants.map((tenant, index) => {
           const tenantName = tenant.display_name?.trim() || tenant.name;
@@ -155,6 +158,9 @@ export function TenantSettings({
                 id={actionsId}
                 aria-label={`${tenantName} actions`}
                 hidden={!isExpanded}
+                onClick={(event) => {
+                  if (!event.target.closest('button')) setExpandedTenantId(null);
+                }}
               >
                 <div className="tenant-settings-primary-actions">
                   {canManageTenants && (
@@ -164,7 +170,10 @@ export function TenantSettings({
                     <button
                       className="tenant-settings-create-link"
                       type="button"
-                      onClick={() => onCreateExternalLink(tenantId)}
+                      onClick={() => {
+                        setExpandedTenantId(null);
+                        onCreateExternalLink(tenantId);
+                      }}
                     >
                       Create external link
                     </button>

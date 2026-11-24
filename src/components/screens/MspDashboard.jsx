@@ -7,7 +7,7 @@ import { DashNavbar } from '@/components/ui/dashboard_components/DashNavbar.jsx'
 import { OrgSettings } from '@/components/ui/dashboard_components/OrgSettings.jsx';
 import { OnboardingLightbox } from '@/components/ui/Lightboxes/OnboardingLightbox.jsx';
 import { OwnerProfileSettingsDialog } from '@/components/ui/dashboard_components/OwnerProfileSettingsDialog.jsx';
-import { MaturityLevelGuardDialog } from '@/components/ui/Lightboxes/MaturityLevelGuard.jsx';
+import { MaturityLevelGuard } from '@/components/ui/Lightboxes/MaturityLevelGuard.jsx';
 import { MagicLinkSender } from '@/components/ui/Lightboxes/MagicLinkSender.jsx';
 import { MagicLinkViewer } from '@/components/ui/Lightboxes/MagicLinkViewer.jsx';
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock.js';
@@ -259,6 +259,7 @@ export default function MspDashboard({ user, profile, onSignOut, viewerTenantId 
         .from('external_viewer_links')
         .select('id, tenant_id, recipient_email, created_at, expires_at, revoked_at, sender:profiles!external_viewer_links_created_by_fkey(full_name, email)')
         .eq('tenant_id', selectedTenantId)
+        .eq('is_preview', false)
         .is('revoked_at', null)
         .gt('expires_at', new Date().toISOString())
         .order('created_at', { ascending: false })
@@ -406,15 +407,17 @@ export default function MspDashboard({ user, profile, onSignOut, viewerTenantId 
       body: { tenant_id: tenantId },
     });
 
+    let cleanupWarning = '';
     if (error) {
       let message = error.message || 'Unable to remove this tenant.';
       if (error.context?.json) {
         const details = await error.context.json().catch(() => null);
         message = details?.error || message;
+        if (details?.tenant_deleted) cleanupWarning = message;
       }
-      return { success: false, error: message };
+      if (!cleanupWarning) return { success: false, error: message };
     }
-    if (!data?.ok) return { success: false, error: data?.error || 'Unable to remove this tenant.' };
+    if (!cleanupWarning && !data?.ok) return { success: false, error: data?.error || 'Unable to remove this tenant.' };
 
     const remainingTenants = tenants.filter((tenant) => tenant.id !== tenantId);
     setTenants(remainingTenants);
@@ -429,17 +432,20 @@ export default function MspDashboard({ user, profile, onSignOut, viewerTenantId 
     setTenantSearch('');
     setTenantsCollapsed(true);
     setTenantError('');
-    if (remainingTenants.length === 0) setOrgSettingsOpen(false);
-    return { success: true };
+    if (remainingTenants.length === 0 && !cleanupWarning) setOrgSettingsOpen(false);
+    return { success: true, warning: cleanupWarning };
   }
 
-  async function sendMagicLink({ email, tenantId, expiresInDays }) {
+  async function sendMagicLink({ email, tenantId, expiresInHours }) {
     const tenant = tenants.find((item) => item.id === tenantId);
     if (!canManageLinks || !tenant || !profileMspId || !user?.id) {
       throw new Error('You are not allowed to share this tenant.');
     }
 
-    const expiresAt = new Date(Date.now() + expiresInDays * 24 * 60 * 60 * 1000).toISOString();
+    if (!Number.isInteger(expiresInHours) || expiresInHours < 1 || expiresInHours > 720) {
+      throw new Error('Choose a duration between 1 hour and 30 days.');
+    }
+    const expiresAt = new Date(Date.now() + expiresInHours * 60 * 60 * 1000).toISOString();
     const { data: createdLink, error: createError } = await supabase
       .from('external_viewer_links')
       .insert({
@@ -455,7 +461,7 @@ export default function MspDashboard({ user, profile, onSignOut, viewerTenantId 
     if (createError) throw new Error(createError.message || 'Unable to create the viewer link.');
 
     const redirectUrl = new URL('/', window.location.origin);
-    redirectUrl.searchParams.set('external_viewer', tenantId);
+    redirectUrl.searchParams.set('external_viewer', createdLink.id);
     const { error: sendError } = await supabase.auth.signInWithOtp({
       email,
       options: {
@@ -496,6 +502,53 @@ export default function MspDashboard({ user, profile, onSignOut, viewerTenantId 
     }
   }
 
+  async function openExternalPreview(tenantId, sourceLinkId = '', expiresInHours = 1) {
+    if (!canManageLinks || !profileMspId || !user?.id || !user.email) {
+      setTenantError('You are not allowed to preview this tenant.');
+      return;
+    }
+
+    const previewWindow = window.open('about:blank', '_blank');
+    if (!previewWindow) {
+      setTenantError('Allow pop-ups to open the external viewer preview.');
+      return;
+    }
+    previewWindow.opener = null;
+
+    try {
+      if (sourceLinkId) {
+        const previewUrl = new URL('/', window.location.origin);
+        previewUrl.searchParams.set('external_viewer_preview', sourceLinkId);
+        previewWindow.location.replace(previewUrl.toString());
+        setTenantError('');
+        return;
+      }
+
+      const { data: previewLink, error } = await supabase
+        .from('external_viewer_links')
+        .insert({
+          tenant_id: tenantId,
+          msp_id: profileMspId,
+          recipient_email: user.email.trim().toLowerCase(),
+          created_by: user.id,
+          expires_at: new Date(Date.now() + expiresInHours * 60 * 60 * 1000).toISOString(),
+          is_preview: true,
+        })
+        .select('id')
+        .single();
+
+      if (error) throw error;
+
+      const previewUrl = new URL('/', window.location.origin);
+      previewUrl.searchParams.set('external_viewer_preview', previewLink.id);
+      previewWindow.location.replace(previewUrl.toString());
+      setTenantError('');
+    } catch (error) {
+      previewWindow.close();
+      setTenantError(error.message || 'Unable to open the external viewer preview.');
+    }
+  }
+
   async function revokeMagicLink(linkId) {
     const revokedAt = new Date().toISOString();
     const { error } = await supabase
@@ -506,6 +559,19 @@ export default function MspDashboard({ user, profile, onSignOut, viewerTenantId 
     if (error) throw new Error(error.message || 'Unable to revoke this link.');
     setMagicLink((currentLink) => currentLink?.id === linkId
       ? { ...currentLink, revoked_at: revokedAt }
+      : currentLink);
+  }
+
+  async function renewMagicLink(linkId, durationHours) {
+    const { data, error } = await supabase.rpc('renew_external_viewer_link_hours', {
+      target_link_id: linkId,
+      duration_hours: durationHours,
+    });
+
+    if (error) throw new Error(error.message || 'Unable to renew this link.');
+    if (!data?.expires_at) throw new Error('Unable to verify the renewed expiry.');
+    setMagicLink((currentLink) => currentLink?.id === linkId
+      ? { ...currentLink, expires_at: data.expires_at }
       : currentLink);
   }
 
@@ -808,7 +874,7 @@ export default function MspDashboard({ user, profile, onSignOut, viewerTenantId 
       )}
 
       {blockedMaturityLevel && (
-        <MaturityLevelGuardDialog
+        <MaturityLevelGuard
           requiredLevel={blockedMaturityLevel}
           onClose={() => setBlockedMaturityLevel(null)}
         />
@@ -866,11 +932,7 @@ export default function MspDashboard({ user, profile, onSignOut, viewerTenantId 
           activeTenantId={magicLinkTenantId || selectedTenantId}
           onCancel={() => setMagicLinkSenderOpen(false)}
           onSend={sendMagicLink}
-          onPreview={(tenantId) => {
-            const previewUrl = new URL('/', window.location.origin);
-            previewUrl.searchParams.set('external_viewer_preview', tenantId);
-            window.open(previewUrl.toString(), '_blank', 'noopener,noreferrer');
-          }}
+          onPreview={openExternalPreview}
         />
       )}
 
@@ -879,11 +941,8 @@ export default function MspDashboard({ user, profile, onSignOut, viewerTenantId 
           link={magicLink}
           onClose={() => setMagicLinkViewerOpen(false)}
           onRevoke={revokeMagicLink}
-          onPreview={(tenantId) => {
-            const previewUrl = new URL('/', window.location.origin);
-            previewUrl.searchParams.set('external_viewer_preview', tenantId);
-            window.open(previewUrl.toString(), '_blank', 'noopener,noreferrer');
-          }}
+          onPreview={openExternalPreview}
+          onRenew={renewMagicLink}
         />
       )}
     </div>

@@ -4,6 +4,8 @@ import MspOnboardingCarousel from '@/components/ui/dashboard_components/MspOnboa
 import TermsAndConditions from './TermsAndConditions.jsx'
 import './MspOwnerOnboarding.css'
 
+const ALLOWED_LOGO_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/svg+xml']
+
 export default function MspOwnerOnboarding({ user, onComplete }) {
   const fileInputRef = useRef(null)
   const [logoFile, setLogoFile] = useState(null)
@@ -15,8 +17,8 @@ export default function MspOwnerOnboarding({ user, onComplete }) {
     const file = event.target.files?.[0]
     if (!file) return
 
-    if (!file.type.startsWith('image/')) {
-      setLogoError('Choose an image file.')
+    if (!ALLOWED_LOGO_TYPES.includes(file.type)) {
+      setLogoError('Choose a PNG, JPG, WebP, or SVG image.')
       return
     }
 

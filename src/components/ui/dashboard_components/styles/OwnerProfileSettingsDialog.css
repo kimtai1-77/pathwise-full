@@ -528,6 +528,7 @@
   gap: 12px;
   min-height: 48px;
   margin: 0 0 12px 40px;
+  cursor: pointer;
 }
 
 .tenant-settings-actions[hidden] {

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import closeIcon from '@/assets/icons/close.svg'
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock.js'
+import { MagicLinkDuration } from './MagicLinkSender.jsx'
 import './MagicLinkViewer.css'
 
 function formatDate(value) {
@@ -8,9 +9,13 @@ function formatDate(value) {
   return Number.isNaN(date.getTime()) ? 'Unavailable' : date.toLocaleString()
 }
 
-export function MagicLinkViewer({ link, onClose, onRevoke, onPreview }) {
+export function MagicLinkViewer({ link, onClose, onRevoke, onPreview, onRenew }) {
   const [revoking, setRevoking] = useState(false)
   const [confirmingRevoke, setConfirmingRevoke] = useState(false)
+  const [confirmingRenew, setConfirmingRenew] = useState(false)
+  const [renewing, setRenewing] = useState(false)
+  const [expiryValue, setExpiryValue] = useState('7')
+  const [expiryUnit, setExpiryUnit] = useState('days')
   const [revoked, setRevoked] = useState(Boolean(link.revoked_at))
   const [error, setError] = useState('')
 
@@ -28,6 +33,21 @@ export function MagicLinkViewer({ link, onClose, onRevoke, onPreview }) {
       setError(revokeError instanceof Error ? revokeError.message : 'Unable to revoke this link.')
     } finally {
       setRevoking(false)
+    }
+  }
+
+  async function handleConfirmRenew(event) {
+    event.preventDefault()
+    if (renewing || !onRenew) return
+    setRenewing(true)
+    setError('')
+    try {
+      await onRenew(link.id, Number(expiryValue) * (expiryUnit === 'days' ? 24 : 1))
+      setConfirmingRenew(false)
+    } catch (renewError) {
+      setError(renewError instanceof Error ? renewError.message : 'Unable to renew this link.')
+    } finally {
+      setRenewing(false)
     }
   }
 
@@ -92,8 +112,11 @@ export function MagicLinkViewer({ link, onClose, onRevoke, onPreview }) {
             <button className="magic-link-secondary" type="button" onClick={onClose}>OK</button>
           ) : (
             <>
-              <button className="magic-link-secondary" type="button" onClick={() => onPreview?.(link.tenant_id)}>
+              <button className="magic-link-view" type="button" onClick={() => onPreview?.(link.tenant_id, link.id)}>
                 View link
+              </button>
+              <button className="magic-link-renew" type="button" onClick={() => { setError(''); setConfirmingRenew(true) }}>
+                Renew link
               </button>
               <button className="magic-link-revoke" type="button" onClick={() => setConfirmingRevoke(true)}>
                 Revoke link
@@ -102,6 +125,28 @@ export function MagicLinkViewer({ link, onClose, onRevoke, onPreview }) {
           )}
         </div>
       </section>
+
+      {confirmingRenew && (
+        <div className="magic-link-confirmation-overlay" role="presentation">
+          <form className="magic-link-confirmation-dialog" role="dialog" aria-modal="true" aria-labelledby="magic-link-renew-title" onSubmit={handleConfirmRenew}>
+            <h3 id="magic-link-renew-title">Renew viewer link</h3>
+            <p>The selected period starts now and replaces the current expiry.</p>
+            <MagicLinkDuration
+              id="magic-link-renew-expiry"
+              value={expiryValue}
+              unit={expiryUnit}
+              onValueChange={setExpiryValue}
+              onUnitChange={setExpiryUnit}
+              disabled={renewing}
+            />
+            {error && <p className="magic-link-error" role="alert">{error}</p>}
+            <div className="magic-link-confirmation-actions">
+              <button type="button" onClick={() => setConfirmingRenew(false)} disabled={renewing}>Cancel</button>
+              <button className="magic-link-confirm-renew" type="submit" disabled={renewing}>{renewing ? 'Renewing...' : 'Renew link'}</button>
+            </div>
+          </form>
+        </div>
+      )}
 
       {confirmingRevoke && (
         <div

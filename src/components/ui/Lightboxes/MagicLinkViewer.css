@@ -148,6 +148,41 @@
   color: white;
 }
 
+.magic-link-actions .magic-link-view {
+  flex: 0 0 auto;
+  margin-right: auto;
+  padding: 0 2px;
+  border: 0;
+  background: transparent;
+  color: var(--sc-600);
+  font-size: 12px;
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.magic-link-actions .magic-link-view:hover {
+  color: var(--sc-400);
+  transform: scale(1.02);
+}
+
+.magic-link-actions .magic-link-view:focus-visible {
+  outline: 2px solid var(--sc-200);
+  outline-offset: 2px;
+}
+
+.magic-link-actions .magic-link-renew,
+.magic-link-confirmation-actions .magic-link-confirm-renew {
+  border-color: var(--nt-200);
+  background: var(--success-100);
+  color: var(--nt-500);
+}
+
+.magic-link-actions .magic-link-renew:hover,
+.magic-link-confirmation-actions .magic-link-confirm-renew:hover {
+  border-color: var(--sc-500);
+}
+
 .magic-link-actions .magic-link-revoke:hover {
   border-color: color-mix(in srgb, var(--error-500) 82%, black);
   background: color-mix(in srgb, var(--error-500) 82%, black);
@@ -159,6 +194,11 @@
 }
 
 @media (max-width: 400px) {
+  .magic-link-actions .magic-link-renew,
+  .magic-link-actions .magic-link-revoke {
+    flex: 1 1 auto;
+  }
+
   .magic-link-details > div {
     grid-template-columns: minmax(0, 1fr);
     gap: 4px;

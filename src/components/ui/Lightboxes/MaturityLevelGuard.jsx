@@ -2,7 +2,7 @@ import { BtnMain } from '@/components/ui/buttons/btn-main.jsx'
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock.js'
 import './MaturityLevelGuard.css'
 
-export function MaturityLevelGuardDialog({ requiredLevel, onClose }) {
+export function MaturityLevelGuard({ requiredLevel, onClose }) {
   useBodyScrollLock(true)
 
   const isLevelThree = requiredLevel === 3

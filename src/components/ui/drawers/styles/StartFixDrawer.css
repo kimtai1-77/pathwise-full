@@ -144,6 +144,21 @@
   opacity: 0.55;
 }
 
+.start-fix-control-satisfaction.is-warning {
+  border-color: var(--warning-500);
+  background: var(--warning-100);
+  color: var(--warning-500);
+}
+
+.start-fix-control-satisfaction.is-warning:hover:not(:disabled) {
+  background: var(--warning-200);
+  color: var(--warning-500);
+}
+
+.start-fix-control-satisfaction.is-warning:focus-visible {
+  outline-color: var(--warning-500);
+}
+
 .compliance-status-text {
   font-size: 1.5rem;
   font-weight: 600;
@@ -227,12 +242,12 @@
 
 @keyframes evidence-chain-highlight {
   0%, 35%, 70% {
-    border-color: var(--sc-500);
-    box-shadow: 0 0 0 4px color-mix(in srgb, var(--sc-300) 40%, transparent);
+    border-color: var(--sc-600);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--sc-400) 45%, transparent);
   }
   18%, 52% {
-    border-color: var(--error-400);
-    box-shadow: 0 0 0 4px color-mix(in srgb, var(--error-300) 34%, transparent);
+    border-color: var(--sc-800);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--sc-500) 40%, transparent);
   }
   100% {
     border-color: var(--nt-100);
@@ -243,8 +258,8 @@
 @media (prefers-reduced-motion: reduce) {
   .start-fix-evidence-item.is-chain-highlighted {
     animation: none;
-    border-color: var(--sc-500);
-    box-shadow: 0 0 0 4px color-mix(in srgb, var(--sc-300) 35%, transparent);
+    border-color: var(--sc-600);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--sc-400) 45%, transparent);
   }
 }
 
@@ -517,14 +532,24 @@
 
 .start-fix-evidence-action.is-approve {
   border-color: color-mix(in srgb, var(--success-500) 38%, var(--nt-100));
-  background: color-mix(in srgb, var(--success-100) 65%, white);
+  background: var(--success-100);
   color: var(--success-500);
+}
+
+.start-fix-evidence-action.is-approve:hover:not(:disabled) {
+  color: var(--success-100);
+  background-color: var(--success-400);
 }
 
 .start-fix-evidence-action.is-reject {
   border-color: color-mix(in srgb, var(--error-500) 35%, var(--nt-100));
-  background: color-mix(in srgb, var(--error-100) 65%, white);
+  background: var(--error-100);
   color: var(--error-500);
+}
+
+.start-fix-evidence-action.is-reject:hover:not(:disabled) {
+  color: var(--error-100);
+  background-color: var(--error-400);
 }
 
 .start-fix-evidence-action.is-note {
@@ -540,9 +565,14 @@
 }
 
 .start-fix-evidence-action.is-supersede {
-  border-color: color-mix(in srgb, var(--warning-500) 38%, var(--nt-100));
-  background: var(--warning-100);
-  color: var(--warning-500);
+  border-color: var(--p-500);
+  background: var(--p-400);
+  color: white;
+}
+
+.start-fix-evidence-action.is-supersede:hover:not(:disabled) {
+  border-color: var(--p-600);
+  background: var(--p-500);
 }
 
 .drawer-note-toggle.btn-secondary.btn-small {
@@ -604,11 +634,28 @@
   justify-content: space-between;
   gap: 1.2rem;
   padding: 1.2rem 1.2rem;
-  border: 1px solid color-mix(in srgb, var(--warning-300) 45%, var(--nt-100));
-  border-radius: 5px;
-  background: var(--warning-100);
-  color: var(--warning-500);
+  border: 1px solid var(--nt-100);
+  background: var(--p-050);
+  color: var(--nt-700);
   font-size: 1.2rem;
+}
+
+.start-fix-superseding-message {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.8rem;
+}
+
+.start-fix-superseding-message svg {
+  flex: 0 0 auto;
+  width: 2rem;
+  height: 2rem;
+  fill: var(--p-500);
+}
+
+.start-fix-superseding-message span {
+  overflow-wrap: anywhere;
 }
 
 .start-fix-superseding-banner button {
@@ -735,6 +782,18 @@
   background-color: white;
 }
 
+.upload-img.is-locked,
+.upload-img.is-locked:hover {
+  border-color: var(--nt-200);
+  background-color: color-mix(in srgb, white 72%, var(--nt-050));
+  cursor: not-allowed;
+}
+
+.upload-img.is-locked:focus-visible {
+  outline: 2px solid var(--warning-500);
+  outline-offset: 2px;
+}
+
 .file-hidden-input {
   position: absolute;
   top: 0;
@@ -743,6 +802,75 @@
   height: 100%;
   opacity: 0;
   cursor: pointer;
+}
+
+.file-hidden-input:disabled {
+  pointer-events: none;
+  cursor: not-allowed;
+}
+
+.superseder-upload-hint-overlay {
+  position: fixed;
+  inset: 0 0 0 auto;
+  z-index: 1001;
+  display: grid;
+  width: min(652px, 100vw);
+  padding: 2rem;
+  place-items: center;
+  background: rgb(15 23 42 / 42%);
+  backdrop-filter: blur(4px);
+}
+
+.superseder-upload-hint-panel {
+  position: relative;
+  width: min(44rem, 100%);
+  padding: 3.2rem;
+  border: 1px solid var(--nt-200);
+  border-radius: 6px;
+  background: var(--nt-050);
+  color: var(--nt-900);
+  box-shadow: 0 2rem 5.2rem rgb(15 23 42 / 22%);
+}
+
+.superseder-upload-hint-panel p {
+  margin: 0 3.6rem 0 0;
+  color: var(--nt-600);
+  font-size: 1.4rem;
+  line-height: 1.6;
+}
+
+.superseder-upload-hint-close {
+  position: absolute;
+  top: 0.8rem;
+  right: 0.8rem;
+  display: grid;
+  width: 3.6rem;
+  height: 3.6rem;
+  padding: 0;
+  place-items: center;
+  border: 1px solid var(--nt-200);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--nt-700);
+  cursor: pointer;
+}
+
+.superseder-upload-hint-close:hover {
+  background: var(--nt-100);
+}
+
+.superseder-upload-hint-close:focus-visible {
+  outline: 2px solid var(--p-500);
+  outline-offset: 2px;
+}
+
+.superseder-upload-hint-close svg {
+  width: 1.8rem;
+  height: 1.8rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-width: 2;
 }
 
 .upload-icon-box {

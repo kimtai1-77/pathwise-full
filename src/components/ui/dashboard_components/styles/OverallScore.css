@@ -22,15 +22,15 @@
 }
 
 .overall-score.score-red .overall-score-progress {
-  stroke: var(--error-300); /* Red (< 50%) */
+  stroke: var(--error-400);
 }
 
 .overall-score.score-orange .overall-score-progress {
-  stroke: var(--warning-300); /* Orange (50% - 79%) */
+  stroke: var(--warning-400);
 }
 
 .overall-score.score-green .overall-score-progress {
-  stroke: var(--success-200); /* Green (80%+) */
+  stroke: #2d633c;
 }
 
 .overall-score > span {
@@ -61,10 +61,4 @@
 
 .msp-dashboard .overall-score small {
   color: var(--nt-700);
-}
-
-.msp-dashboard .overall-score.score-red .overall-score-progress,
-.msp-dashboard .overall-score.score-orange .overall-score-progress,
-.msp-dashboard .overall-score.score-green .overall-score-progress {
-  stroke: var(--sc-400);
 }

@@ -3,7 +3,7 @@ import { supabase } from '@/lib/supabaseClient.js';
 import './styles/OrgLogoSettings.css';
 
 const MAX_LOGO_SIZE = 5 * 1024 * 1024;
-const ALLOWED_LOGO_TYPES = ['image/png', 'image/jpeg', 'image/svg+xml'];
+const ALLOWED_LOGO_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/svg+xml'];
 
 export function OrgLogoSettings({ mspId, mspName, onLogoUpdated }) {
   const fileInputRef = useRef(null);
@@ -83,7 +83,7 @@ export function OrgLogoSettings({ mspId, mspName, onLogoUpdated }) {
     if (!ALLOWED_LOGO_TYPES.includes(file.type)) {
       setSelectedFile(null);
       clearPreview();
-      setError('Choose a PNG, JPG, or SVG image.');
+      setError('Choose a PNG, JPG, WebP, or SVG image.');
       return;
     }
 
@@ -217,7 +217,7 @@ export function OrgLogoSettings({ mspId, mspName, onLogoUpdated }) {
             ref={fileInputRef}
             className="org-logo-file-input"
             type="file"
-            accept="image/png,image/jpeg,image/svg+xml"
+            accept="image/png,image/jpeg,image/webp,image/svg+xml"
             onChange={handleFileChange}
             aria-label="Choose company logo"
           />
@@ -253,7 +253,7 @@ export function OrgLogoSettings({ mspId, mspName, onLogoUpdated }) {
               </div>
             </>
           )}
-          <p className="profile-settings-help">PNG, JPG, or SVG. Maximum 5 MB.</p>
+          <p className="profile-settings-help">WEBP, PNG, JPG, or SVG. Maximum 5 MB.</p>
         </div>
       </div>
 

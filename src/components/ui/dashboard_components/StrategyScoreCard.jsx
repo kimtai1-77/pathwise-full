@@ -62,11 +62,11 @@ export function StrategyScoreCard({
               aria-label={`View ${satisfiedControlsCount} satisfied controls for ${strategyName}`}
               onClick={onOpenSatisfiedControls}
             >
-              Compliant controls: {satisfiedControlsCount}
+              Met controls: {satisfiedControlsCount}
             </button>
           ) : (
             <span className="badge satisfied-controls-toggle is-empty">
-              Compliant controls: 0
+              Met controls: 0
             </span>
           )}
         </div>
@@ -79,8 +79,9 @@ export function StrategyScoreCard({
                 aria-label={`${expiringEvidenceCount} evidence files almost expiring`}
                 onClick={onOpenExpiringEvidence}
               >
+                <span>Almost expiring:</span>
                 <span>{expiringEvidenceCount}</span>
-                <span>Almost expiring</span>
+                
               </button>
             )}
             {expiredEvidenceCount > 0 && (

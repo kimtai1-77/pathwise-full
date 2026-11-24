@@ -1,6 +1,6 @@
 
 import { useState, useEffect } from 'react';
-import { supabase } from '@/lib/supabaseClient';
+import { supabase as defaultSupabase } from '@/lib/supabaseClient';
 import { calculateFileHash } from '@/utils/crypto.js';
 import { uploadEvidenceFile } from '@/utils/services/uploadEvidence.js';
 import { StrategyScoreCard } from './StrategyScoreCard.jsx';
@@ -21,14 +21,17 @@ export function StrategyRow({
   userId,
   reviewerRole,
   readOnly = false,
+  supabaseClient = defaultSupabase,
   onScoreChange,
   onNotificationStateChange,
 }) {
+  const supabase = supabaseClient;
   const isReadOnly = readOnly || reviewerRole === 'external_viewer';
   const [controls, setControls] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
   const [fixControl, setFixControl] = useState(null);
+  const [fixNotification, setFixNotification] = useState(null);
   const [controlsSatisfiedOpen, setControlsSatisfiedOpen] = useState(false);
   const [evidenceRefreshKey, setEvidenceRefreshKey] = useState(0);
   const [expiryClock, setExpiryClock] = useState(() => Date.now());
@@ -120,7 +123,7 @@ export function StrategyRow({
     return () => {
       isMounted = false;
     };
-  }, [strategyName, maturityLevel, tenantId]);
+  }, [strategyName, maturityLevel, tenantId, supabase]);
 
   const evidenceQueryKey = JSON.stringify([
     tenantId,
@@ -246,17 +249,6 @@ export function StrategyRow({
         const evidenceReadAtById = new Map(evidenceReadRows.map((read) => [read.evidence_id, read.read_at]));
         const readNoteIds = new Set(noteReadRows.map((read) => read.note_id));
 
-        function hasApprovedDescendant(evidenceId) {
-          const visited = new Set();
-          let successorId = successorByEvidenceId.get(evidenceId);
-          while (successorId && !visited.has(successorId)) {
-            visited.add(successorId);
-            if (latestReviewByEvidence.get(successorId)?.decision === 'approved') return true;
-            successorId = successorByEvidenceId.get(successorId);
-          }
-          return false;
-        }
-
         const notesWithReadState = notes.map((note) => ({
           ...note,
           isUnread: !isReadOnly && note.created_by !== userId && !readNoteIds.has(note.id),
@@ -344,7 +336,7 @@ export function StrategyRow({
               createdAt: event.created_at,
             })),
             isUnread,
-            isRejectedUnresolved: evidence.approval_status === 'rejected' && !hasApprovedDescendant(evidence.id),
+            isRejectedUnresolved: evidence.approval_status === 'rejected' && !successorByEvidenceId.has(evidence.id),
             supersedesEvidenceId: evidenceById.get(evidence.id)?.supersedes_evidence_id || null,
             supersededById: successorByEvidenceId.get(evidence.id) || null,
             approvedBy: reviewer?.deactivated_at
@@ -426,7 +418,7 @@ export function StrategyRow({
     return () => {
       isMounted = false;
     };
-  }, [controls, evidenceQueryKey, evidenceRefreshKey, isReadOnly, strategyName, tenantId, userId]);
+  }, [controls, evidenceQueryKey, evidenceRefreshKey, isReadOnly, strategyName, tenantId, userId, supabase]);
 
   // Derived Metrics
   const rawEvidenceByControl = evidenceStatusState.queryKey === evidenceQueryKey
@@ -566,8 +558,8 @@ export function StrategyRow({
     return { success: true };
   }
 
-  const canReviewEvidence = reviewerRole === 'owner' || reviewerRole === 'msp_admin';
-  const canAddEvidenceNote = ['owner', 'msp_admin', 'technician'].includes(reviewerRole);
+  const canReviewEvidence = !isReadOnly && (reviewerRole === 'owner' || reviewerRole === 'msp_admin');
+  const canAddEvidenceNote = !isReadOnly && ['owner', 'msp_admin', 'technician'].includes(reviewerRole);
 
   async function handleReviewEvidence(evidenceId, decision, reason = '') {
     if (!canReviewEvidence || !userId || !evidenceId) {
@@ -596,8 +588,8 @@ export function StrategyRow({
     if (!canAddEvidenceNote || !userId || !fixControl || !evidenceId) {
       return { success: false, error: 'You are not allowed to add a note here.' };
     }
-    if (!subject.trim() || !note.trim()) {
-      return { success: false, error: 'Enter a subject and note.' };
+    if (!note.trim()) {
+      return { success: false, error: 'Enter a note.' };
     }
 
     const { error } = await supabase
@@ -670,6 +662,13 @@ export function StrategyRow({
       }
       if (!control || (evidenceByControl[control.id] || []).length === 0) {
         return { success: false, error: 'At least one evidence file is required before this control can be marked satisfied.' };
+      }
+      const evidenceFiles = evidenceByControl[control.id] || [];
+      if (evidenceFiles.some((evidence) => evidence.isRejectedUnresolved)) {
+        return { success: false, error: 'A rejected file exists without a superseder. Please update it first' };
+      }
+      if (evidenceFiles.some((evidence) => evidence.isCurrent && evidence.approvalStatus !== 'approved')) {
+        return { success: false, error: 'All current evidence files must be approved before this control can be marked as met.' };
       }
     }
 
@@ -817,13 +816,17 @@ export function StrategyRow({
         error={tenantId ? loadError : 'Select a tenant to load controls.'}
         evidenceByControl={evidenceByControl}
         evidenceError={evidenceStatusState.queryKey === evidenceQueryKey ? evidenceStatusState.error : ''}
-        onOpenFixDrawer={setFixControl}
+        onOpenFixDrawer={(control, notification = null) => {
+          setFixNotification(notification);
+          setFixControl(control);
+        }}
         canResetControls={canReviewEvidence}
         onResetControls={handleResetImplementedControls}
       />
       <StartFixDrawer
         key={fixControl?.id || 'closed'}
         control={effectiveFixControl}
+        initialNotification={fixNotification}
         evidenceFiles={evidenceByControl[fixControl?.id] || []}
         evidenceLoading={evidenceStatusState.queryKey !== evidenceQueryKey}
         evidenceError={evidenceStatusState.queryKey === evidenceQueryKey ? evidenceStatusState.error : ''}

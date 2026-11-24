@@ -4,12 +4,6 @@ import dropdownArrow from '@/assets/icons/keyboard_arrow_down.svg'
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock.js'
 import './MagicLinkSender.css'
 
-const expiryOptions = [
-  { days: 1, label: '1 day' },
-  { days: 7, label: '7 days' },
-  { days: 30, label: '30 days' },
-]
-
 function MagicLinkDropdown({ id, label, value, options, onChange, disabled = false }) {
   const dropdownRef = useRef(null)
   const triggerRef = useRef(null)
@@ -80,14 +74,46 @@ function MagicLinkDropdown({ id, label, value, options, onChange, disabled = fal
   )
 }
 
+export function MagicLinkDuration({ id, value, unit, onValueChange, onUnitChange, disabled = false }) {
+  return (
+    <div className="magic-link-field">
+      <label htmlFor={`${id}-value`}>Access expires after</label>
+      <div className="magic-link-duration">
+        <input
+          id={`${id}-value`}
+          type="number"
+          min="1"
+          max={unit === 'days' ? 30 : 720}
+          step="1"
+          value={value}
+          onChange={(event) => onValueChange(event.target.value)}
+          disabled={disabled}
+          required
+        />
+        <span className="magic-link-duration-unit">
+          <select aria-label="Expiry unit" value={unit} onChange={(event) => onUnitChange(event.target.value)} disabled={disabled}>
+            <option value="hours">Hours</option>
+            <option value="days">Days</option>
+          </select>
+          <img src={dropdownArrow} alt="" aria-hidden="true" />
+        </span>
+      </div>
+    </div>
+  )
+}
+
 export function MagicLinkSender({ tenants = [], activeTenantId = '', onCancel, onSend, onPreview }) {
   const [email, setEmail] = useState('')
   const [tenantId, setTenantId] = useState(activeTenantId)
-  const [expiryDays, setExpiryDays] = useState('7')
+  const [expiryValue, setExpiryValue] = useState('7')
+  const [expiryUnit, setExpiryUnit] = useState('days')
   const [sending, setSending] = useState(false)
   const [sent, setSent] = useState(false)
   const [error, setError] = useState('')
   const selectedTenant = tenants.find((tenant) => tenant.id === tenantId)
+  const durationAmount = Number(expiryValue)
+  const expiresInHours = durationAmount * (expiryUnit === 'days' ? 24 : 1)
+  const validDuration = expiryValue !== '' && Number.isInteger(durationAmount) && durationAmount >= 1 && expiresInHours <= 720
   const dismissTimeoutRef = useRef(null)
 
   useBodyScrollLock(true)
@@ -106,7 +132,7 @@ export function MagicLinkSender({ tenants = [], activeTenantId = '', onCancel, o
       await onSend?.({
         email: email.trim().toLowerCase(),
         tenantId: selectedTenant.id,
-        expiresInDays: Number(expiryDays),
+        expiresInHours,
       })
       setSent(true)
       dismissTimeoutRef.current = window.setTimeout(() => onCancel?.(), 3 * 1000)
@@ -167,12 +193,12 @@ export function MagicLinkSender({ tenants = [], activeTenantId = '', onCancel, o
           disabled={sent}
         />
 
-        <MagicLinkDropdown
+        <MagicLinkDuration
           id="magic-link-expiry"
-          label="Access expires after"
-          value={expiryDays}
-          options={expiryOptions.map((option) => ({ value: String(option.days), label: option.label }))}
-          onChange={setExpiryDays}
+          value={expiryValue}
+          unit={expiryUnit}
+          onValueChange={setExpiryValue}
+          onUnitChange={setExpiryUnit}
           disabled={sent}
         />
 
@@ -188,8 +214,8 @@ export function MagicLinkSender({ tenants = [], activeTenantId = '', onCancel, o
           <button
             className="magic-link-secondary"
             type="button"
-            onClick={() => onPreview?.(tenantId)}
-            disabled={!selectedTenant}
+            onClick={() => onPreview?.(tenantId, '', expiresInHours)}
+            disabled={!selectedTenant || !validDuration}
           >
             View link
           </button>

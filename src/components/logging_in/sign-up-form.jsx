@@ -39,8 +39,10 @@ export default function SignUpForm({ onSignInClick }) {
             }
 
             const cleanAbn = abn.replace(/[\s-]/g, '')
-            const { data: abnExists, error: duplicateCheckError } = await supabase
-                .rpc('msp_exists_for_abn', { p_abn: cleanAbn })
+            const { data: duplicateCheck, error: duplicateCheckError } = await supabase.functions.invoke(
+                'check-msp-abn',
+                { body: { abn: cleanAbn } },
+            )
 
             if (duplicateCheckError) {
                 setLookupSucceeded(false)
@@ -49,7 +51,7 @@ export default function SignUpForm({ onSignInClick }) {
                 return
             }
 
-            if (abnExists) {
+            if (duplicateCheck?.exists) {
                 setMspName('')
                 setLookupSucceeded(false)
                 setAbnAvailable(false)
