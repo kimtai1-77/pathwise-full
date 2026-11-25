@@ -27,8 +27,10 @@ const strategyNames = [
 ];
 export default function MspDashboard({ user, profile, onSignOut, viewerTenantId = '', previewTenantId = '' }) {
   const [tenants, setTenants] = useState([]);
-  const [tenantNotificationsState, setTenantNotificationsState] = useState({ queryKey: '', byTenant: {} });
+  const [tenantNotificationsState, setTenantNotificationsState] = useState({ scopeKey: '', byTenant: {} });
   const [notificationRefreshKey, setNotificationRefreshKey] = useState(0);
+  const [liveControlVersions, setLiveControlVersions] = useState({});
+  const [liveReconnectVersion, setLiveReconnectVersion] = useState(0);
   const [selectedTenantId, setSelectedTenantId] = useState('');
   const [strategyScores, setStrategyScores] = useState({});
   const [activeMaturityLevel, setActiveMaturityLevel] = useState(1);
@@ -189,13 +191,36 @@ export default function MspDashboard({ user, profile, onSignOut, viewerTenantId 
     setNotificationRefreshKey((refreshKey) => refreshKey + 1);
   }, []);
 
+  useEffect(() => {
+    if (isReadOnlyViewer || !profileMspId || !user?.id) return undefined;
+
+    const channel = supabase
+      .channel(`dashboard-notifications:${profileMspId}`, { config: { private: true } })
+      .on('broadcast', { event: 'notification_changed' }, ({ payload }) => {
+        if (payload?.read_user_id && payload.read_user_id !== user.id) return;
+        handleNotificationStateChange();
+        if (!payload?.tenant_id || !payload?.control_id) return;
+        const key = `${payload.tenant_id}:${payload.control_id}`;
+        setLiveControlVersions((versions) => ({ ...versions, [key]: (versions[key] || 0) + 1 }));
+      })
+      .subscribe((status) => {
+        if (status === 'SUBSCRIBED') {
+          handleNotificationStateChange();
+          setLiveReconnectVersion((version) => version + 1);
+        }
+      });
+
+    return () => { void supabase.removeChannel(channel); };
+  }, [handleNotificationStateChange, isReadOnlyViewer, profileMspId, user?.id]);
+
   const tenantIdsKey = tenants.map((tenant) => tenant.id).join(',');
-  const notificationQueryKey = JSON.stringify([
+  const notificationScopeKey = JSON.stringify([
     isReadOnlyViewer,
     user?.id || '',
+    profileMspId,
     tenantIdsKey,
-    notificationRefreshKey,
   ]);
+  const notificationQueryKey = JSON.stringify([notificationScopeKey, notificationRefreshKey]);
 
   useEffect(() => {
     if (isReadOnlyViewer || !user?.id || !tenantIdsKey) return undefined;
@@ -205,7 +230,7 @@ export default function MspDashboard({ user, profile, onSignOut, viewerTenantId 
     fetchTenantNotifications(tenantIdsKey.split(','), user.id)
       .then((notifications) => {
         if (!isCancelled) {
-          setTenantNotificationsState({ queryKey: notificationQueryKey, byTenant: notifications });
+          setTenantNotificationsState({ scopeKey: notificationScopeKey, byTenant: notifications });
         }
       })
       .catch((error) => {
@@ -215,9 +240,9 @@ export default function MspDashboard({ user, profile, onSignOut, viewerTenantId 
     return () => {
       isCancelled = true;
     };
-  }, [isReadOnlyViewer, notificationQueryKey, tenantIdsKey, user?.id]);
+  }, [isReadOnlyViewer, notificationQueryKey, notificationScopeKey, tenantIdsKey, user?.id]);
 
-  const tenantNotifications = tenantNotificationsState.queryKey === notificationQueryKey
+  const tenantNotifications = tenantNotificationsState.scopeKey === notificationScopeKey
     ? tenantNotificationsState.byTenant
     : {};
   const hasTenantNotifications = Object.values(tenantNotifications).some((statuses) => statuses.length > 0);
@@ -762,6 +787,8 @@ export default function MspDashboard({ user, profile, onSignOut, viewerTenantId 
                 reviewerRole={profileRole}
                 onScoreChange={handleStrategyScoreChange}
                 onNotificationStateChange={handleNotificationStateChange}
+                liveControlVersions={liveControlVersions}
+                liveReconnectVersion={liveReconnectVersion}
               />
 
               <StrategyRow
@@ -774,6 +801,8 @@ export default function MspDashboard({ user, profile, onSignOut, viewerTenantId 
                 reviewerRole={profileRole}
                 onScoreChange={handleStrategyScoreChange}
                 onNotificationStateChange={handleNotificationStateChange}
+                liveControlVersions={liveControlVersions}
+                liveReconnectVersion={liveReconnectVersion}
               />
 
               <StrategyRow
@@ -786,6 +815,8 @@ export default function MspDashboard({ user, profile, onSignOut, viewerTenantId 
                 reviewerRole={profileRole}
                 onScoreChange={handleStrategyScoreChange}
                 onNotificationStateChange={handleNotificationStateChange}
+                liveControlVersions={liveControlVersions}
+                liveReconnectVersion={liveReconnectVersion}
               />
 
               <StrategyRow
@@ -798,6 +829,8 @@ export default function MspDashboard({ user, profile, onSignOut, viewerTenantId 
                 reviewerRole={profileRole}
                 onScoreChange={handleStrategyScoreChange}
                 onNotificationStateChange={handleNotificationStateChange}
+                liveControlVersions={liveControlVersions}
+                liveReconnectVersion={liveReconnectVersion}
               />
 
               <StrategyRow
@@ -810,6 +843,8 @@ export default function MspDashboard({ user, profile, onSignOut, viewerTenantId 
                 reviewerRole={profileRole}
                 onScoreChange={handleStrategyScoreChange}
                 onNotificationStateChange={handleNotificationStateChange}
+                liveControlVersions={liveControlVersions}
+                liveReconnectVersion={liveReconnectVersion}
               />
 
               <StrategyRow
@@ -822,6 +857,8 @@ export default function MspDashboard({ user, profile, onSignOut, viewerTenantId 
                 reviewerRole={profileRole}
                 onScoreChange={handleStrategyScoreChange}
                 onNotificationStateChange={handleNotificationStateChange}
+                liveControlVersions={liveControlVersions}
+                liveReconnectVersion={liveReconnectVersion}
               />
 
               <StrategyRow
@@ -834,6 +871,8 @@ export default function MspDashboard({ user, profile, onSignOut, viewerTenantId 
                 reviewerRole={profileRole}
                 onScoreChange={handleStrategyScoreChange}
                 onNotificationStateChange={handleNotificationStateChange}
+                liveControlVersions={liveControlVersions}
+                liveReconnectVersion={liveReconnectVersion}
               />
 
               <StrategyRow
@@ -846,6 +885,8 @@ export default function MspDashboard({ user, profile, onSignOut, viewerTenantId 
                 reviewerRole={profileRole}
                 onScoreChange={handleStrategyScoreChange}
                 onNotificationStateChange={handleNotificationStateChange}
+                liveControlVersions={liveControlVersions}
+                liveReconnectVersion={liveReconnectVersion}
               />
             </div>
               </section>

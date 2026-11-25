@@ -43,7 +43,7 @@ export async function fetchTenantNotifications(tenantIds, userId) {
 
   const evidence = await fetchAllRows(() => supabase
     .from('evidence_with_approver')
-    .select('id, tenant_id, approval_status, uploaded_by, created_at')
+    .select('id, tenant_id, control_id, approval_status, uploaded_by, created_at')
     .in('tenant_id', tenantIds));
   const evidenceIds = evidence.map((item) => item.id);
   if (evidenceIds.length === 0) return notificationsByTenant;
@@ -106,6 +106,7 @@ export async function fetchTenantNotifications(tenantIds, userId) {
   const statusSetsByTenant = new Map(tenantIds.map((tenantId) => [tenantId, new Set()]));
 
   for (const item of evidence) {
+    if (satisfiedControlsByTenant.get(item.tenant_id)?.has(item.control_id)) continue;
     const status = item.approval_status || 'pending_approval';
     const tenantStatuses = statusSetsByTenant.get(item.tenant_id);
     const readAt = evidenceReadAtById.get(item.id);
@@ -121,8 +122,10 @@ export async function fetchTenantNotifications(tenantIds, userId) {
 
   for (const note of notes) {
     if (note.created_by !== userId && !readNoteIds.has(note.id)) {
-      const tenantId = evidenceById.get(note.evidence_id)?.tenant_id;
-      statusSetsByTenant.get(tenantId)?.add('note');
+      const item = evidenceById.get(note.evidence_id);
+      if (item && !satisfiedControlsByTenant.get(item.tenant_id)?.has(item.control_id)) {
+        statusSetsByTenant.get(item.tenant_id)?.add('note');
+      }
     }
   }
 

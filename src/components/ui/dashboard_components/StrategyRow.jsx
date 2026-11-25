@@ -24,6 +24,8 @@ export function StrategyRow({
   supabaseClient = defaultSupabase,
   onScoreChange,
   onNotificationStateChange,
+  liveControlVersions = {},
+  liveReconnectVersion = 0,
 }) {
   const supabase = supabaseClient;
   const isReadOnly = readOnly || reviewerRole === 'external_viewer';
@@ -46,6 +48,9 @@ export function StrategyRow({
     error: '',
     notesError: '',
   });
+  const liveControlVersion = controls.reduce((version, control) => (
+    version + (liveControlVersions[`${tenantId}:${control.id}`] || 0)
+  ), 0);
 
   useEffect(() => {
     const intervalId = window.setInterval(() => setExpiryClock(Date.now()), 60_000);
@@ -123,13 +128,15 @@ export function StrategyRow({
     return () => {
       isMounted = false;
     };
-  }, [strategyName, maturityLevel, tenantId, supabase]);
+  }, [strategyName, maturityLevel, tenantId, supabase, liveControlVersion, liveReconnectVersion]);
 
   const evidenceQueryKey = JSON.stringify([
     tenantId,
     userId,
     controls.map((control) => control.id).sort(),
     evidenceRefreshKey,
+    liveControlVersion,
+    liveReconnectVersion,
   ]);
 
   useEffect(() => {
@@ -718,6 +725,7 @@ export function StrategyRow({
         : currentControl
     ));
 
+    onNotificationStateChange?.();
     return { success: true };
   }
 
@@ -777,6 +785,7 @@ export function StrategyRow({
         ? { ...item, tenantControlStatus: 'unsatisfied', satisfiedBy: null, satisfiedOn: null, status: 'unsatisfactory' }
         : item
     )));
+    onNotificationStateChange?.();
     return { success: true };
   }
 
