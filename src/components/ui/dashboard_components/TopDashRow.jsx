@@ -8,7 +8,7 @@ export function TopDashRow({ tenantName, scores = [], activeMagicLink, onOpenMag
       <div className="top-row-cont">
         <div className="top-row-tag">
           <span className="tag-dot" aria-hidden="true"></span>
-          <p className="top-row-name">ACSC E8 Compliance  For:</p>
+          <p className="top-row-name">Essential Eight For:</p>
         </div>
 
         <h1 className="top-row-heading">{tenantName}</h1>

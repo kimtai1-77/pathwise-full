@@ -70,7 +70,7 @@ export function DashNavbar ({
           ) : (
             <h5 className="brand-title">{mspName}</h5>
           )}
-          <span className="acsc-text">ACSC Essential Eight Compliance</span>
+          <span className="acsc-text">ACSC Essential Eight Platform</span>
         </div>
       </div>
 
