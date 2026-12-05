@@ -180,7 +180,7 @@ export function StrategyRow({
 
           const { data: expirationData, error: expirationError } = await supabase
             .from('evidence_expiration_events')
-            .select('id, evidence_id, event_type, expires_at, period_days, created_by, created_at')
+            .select('id, evidence_id, event_type, expires_at, period_days, created_by, created_at, requires_approval')
             .in('evidence_id', evidenceIds)
             .order('created_at', { ascending: false })
             .order('id', { ascending: false });
@@ -306,9 +306,17 @@ export function StrategyRow({
             : reviewer?.full_name?.trim();
           const evidenceNotes = notesByEvidence[evidence.id] || [];
           const readAt = evidenceReadAtById.get(evidence.id);
+          const latestExpirationEvent = expirationEventsByEvidenceId.get(evidence.id)?.[0];
           const isUnread = Boolean(!isReadOnly && userId && (
             (evidence.uploaded_by !== userId && happenedAfterRead(evidence.created_at, readAt))
             || (latestReview && latestReview.reviewed_by !== userId && happenedAfterRead(latestReview.reviewed_at, readAt))
+            || (
+              evidence.approval_status === 'pending_approval'
+              && latestExpirationEvent?.event_type === 'renewal'
+              && latestExpirationEvent.requires_approval
+              && latestExpirationEvent.created_by !== userId
+              && happenedAfterRead(latestExpirationEvent.created_at, readAt)
+            )
           ));
 
           filesByControl[evidence.control_id] ??= [];
@@ -553,6 +561,7 @@ export function StrategyRow({
         expires_at: expiresAt,
         period_days: periodDays,
         created_by: userId,
+        requires_approval: reviewerRole === 'technician',
       });
 
     if (error) {
