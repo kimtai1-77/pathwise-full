@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock.js';
 import { EvidenceValidityDialog } from '@/components/ui/Lightboxes/EvidenceValidityDialog.jsx';
+import { formatEvidenceExpiry } from '@/utils/evidenceExpiry.js';
 import './styles/EvidenceExpiryStatus.css';
 
 const FILE_ACCEPT = '.pdf,.csv,.txt,.xlsx,.png,.jpg,.jpeg,application/pdf,text/csv,application/csv,text/plain,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,image/png,image/jpeg';
@@ -145,9 +146,7 @@ export function EvidenceExpiryStatus({
                 <div className="evidence-expiry-file-info">
                   <h3>{evidence.fileName}</h3>
                   <p className={`evidence-expiry-state${isExpired ? ' is-expired' : ''}`}>
-                    {isExpired
-                      ? `Expired ${evidence.expiryDays} ${evidence.expiryDays === 1 ? 'day' : 'days'} ago`
-                      : `Expires in ${evidence.expiryDays} ${evidence.expiryDays === 1 ? 'day' : 'days'}`}
+                    {formatEvidenceExpiry({ status: evidence.expiryStatus, days: evidence.expiryDays })}
                   </p>
                   <p className="evidence-expiry-control">
                     {evidence.controlCode} · {evidence.controlName}

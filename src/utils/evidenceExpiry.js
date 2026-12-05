@@ -21,7 +21,7 @@ export function getEvidenceExpiryState(expiresAt, now = Date.now()) {
 
 export function formatEvidenceExpiry(state) {
   if (state.status === 'expiring') return `Expires in ${state.days} ${state.days === 1 ? 'day' : 'days'}`;
-  if (state.status === 'expired') return `Expired ${state.days} ${state.days === 1 ? 'day' : 'days'} ago`;
+  if (state.status === 'expired') return state.days === 0 ? 'Expired today' : `Expired ${state.days} ${state.days === 1 ? 'day' : 'days'} ago`;
   return '';
 }
 

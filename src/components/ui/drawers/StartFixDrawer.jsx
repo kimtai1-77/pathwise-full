@@ -6,6 +6,7 @@ import { BtnSecondary } from '@/components/ui/buttons/btn-secondary';
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock.js';
 import { RejectionOnExpiredEvidence } from '@/components/ui/Lightboxes/RejectionOnExpiredEvidence.jsx';
 import { EvidenceValidityDialog } from '@/components/ui/Lightboxes/EvidenceValidityDialog.jsx';
+import { formatEvidenceExpiry } from '@/utils/evidenceExpiry.js';
 import { NotesViewer } from './NotesViewer.jsx';
 import './styles/StartFixDrawer.css';
 
@@ -478,7 +479,7 @@ export function StartFixDrawer({
                           </span>
                         ) : evidence.expiryStatus === 'expired' ? (
                           <span className="start-fix-evidence-expiry-label is-expired">
-                            (expired {evidence.expiryDays} {evidence.expiryDays === 1 ? 'day' : 'days'} ago)
+                            ({formatEvidenceExpiry({ status: evidence.expiryStatus, days: evidence.expiryDays }).toLowerCase()})
                           </span>
                         ) : null}
                       </strong>

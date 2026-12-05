@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock.js';
+import { formatEvidenceExpiry } from '@/utils/evidenceExpiry.js';
 import { NotesViewer } from './NotesViewer.jsx';
 import './styles/ControlsSatisfied.css';
 
@@ -206,7 +207,7 @@ export function ControlsSatisfied({
                           const expiryLabel = evidence.expiryStatus === 'expiring'
                               ? `(expires in ${evidence.expiryDays} ${evidence.expiryDays === 1 ? 'day' : 'days'})`
                             : evidence.expiryStatus === 'expired'
-                              ? `(expired ${evidence.expiryDays} ${evidence.expiryDays === 1 ? 'day' : 'days'} ago)`
+                              ? `(${formatEvidenceExpiry({ status: evidence.expiryStatus, days: evidence.expiryDays }).toLowerCase()})`
                               : '';
                           return (
                           <li className="controls-satisfied-evidence" id={`satisfied-evidence-${control.tenantControlId}-${evidence.id}`} key={evidence.id}>
