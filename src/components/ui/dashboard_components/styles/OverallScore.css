@@ -18,7 +18,21 @@
 
 .overall-score-progress {
   stroke-linecap: round;
+  animation: overall-score-fill 650ms ease-out;
   transition: stroke-dashoffset 650ms ease, stroke 400ms ease;
+}
+
+@keyframes overall-score-fill {
+  from {
+    stroke-dashoffset: 326.73;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .overall-score-progress {
+    animation: none;
+    transition: none;
+  }
 }
 
 .overall-score.score-red .overall-score-progress {
@@ -27,10 +41,11 @@
 
 .overall-score.score-orange .overall-score-progress {
   stroke: var(--warning-400);
+  stroke: var(--sc-400);
 }
 
 .overall-score.score-green .overall-score-progress {
-  stroke: #2d633c;
+  stroke: var(--success-500);
 }
 
 .overall-score > span {
