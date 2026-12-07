@@ -44,7 +44,21 @@
 }
 
 .progress-ring-fill {
-  transition: stroke-dashoffset 0.6s ease-in-out;
+  animation: strategy-score-fill 650ms ease-out;
+  transition: stroke-dashoffset 650ms ease, stroke 400ms ease;
+}
+
+@keyframes strategy-score-fill {
+  from {
+    stroke-dashoffset: 226.19px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .progress-ring-fill {
+    animation: none;
+    transition: none;
+  }
 }
 
 /* Tiered status variants for the progress stroke */
