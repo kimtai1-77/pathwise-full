@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { supabase } from '@/lib/supabaseClient.js';
+import { LoadingDots } from '@/components/ui/LoadingDots.jsx';
 import './styles/OrgLogoSettings.css';
 
 const MAX_LOGO_SIZE = 5 * 1024 * 1024;
@@ -205,7 +206,7 @@ export function OrgLogoSettings({ mspId, mspName, onLogoUpdated }) {
 
       <div className="org-logo-editor">
         <div className="org-logo-current" aria-label={selectedPreviewUrl ? 'Selected company logo preview' : logoUrl ? 'Current company logo' : 'No company logo uploaded'}>
-          {isLoading ? <span>Loading</span> : selectedPreviewUrl || logoUrl ? (
+          {isLoading ? <span role="status">Loading<LoadingDots /></span> : selectedPreviewUrl || logoUrl ? (
             <img src={selectedPreviewUrl || logoUrl} alt={`${selectedFile?.name || mspName || 'Company'} logo`} />
           ) : (
             <span>Logo</span>

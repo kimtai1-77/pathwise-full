@@ -68,6 +68,12 @@
   color: var(--sc-050);
 }
 
+.strategy-score-feedback {
+  margin: 0;
+  color: var(--sc-050);
+  font-size: 13px;
+}
+
 .strategy-card-cont {
   display: flex;
   flex-direction: column;
@@ -129,6 +135,7 @@ button.satisfied-controls-toggle:focus-visible {
 .strategy-evidence-expiry-count {
   display: inline-flex;
   min-height: 28px;
+  min-width: max-content;
   align-items: center;
   gap: 7px;
   padding: 3px 9px;
@@ -145,15 +152,22 @@ button.satisfied-controls-toggle:focus-visible {
 }
 
 .strategy-evidence-expiry-count.is-warning {
-  border-color: color-mix(in srgb, var(--warning-400) 62%, transparent);
-  background: color-mix(in srgb, var(--warning-100) 18%, var(--sc-800));
-  color: var(--warning-100);
+  background: var(--warning-100);
+  color: var(--warning-500);
+}
+
+.strategy-evidence-expiry-count.is-warning:hover {
+  background: var(--warning-200);
 }
 
 .strategy-evidence-expiry-count.is-error {
-  border-color: color-mix(in srgb, var(--error-400) 72%, transparent);
-  background: color-mix(in srgb, var(--error-500) 22%, var(--sc-800));
+  border-color: var(--error-400);
+  background: var(--error-500);
   color: var(--error-100);
+}
+
+.strategy-evidence-expiry-count.is-error:hover {
+  background: var(--error-400);
 }
 
 .strategy-evidence-expiry-count:focus-visible {
@@ -162,7 +176,7 @@ button.satisfied-controls-toggle:focus-visible {
 }
 
 .strategy-name {
-  margin: 0;
+  margin: 0 0;
   font-weight: 600;
   color: var(--p-400);
   white-space: normal;

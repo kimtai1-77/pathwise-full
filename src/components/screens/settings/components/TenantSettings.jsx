@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock.js';
+import { LoadingDots } from '@/components/ui/LoadingDots.jsx';
 
 export function TenantSettings({
   tenants = [],
@@ -194,7 +195,7 @@ export function TenantSettings({
         })}
       </div>
 
-      {tenantsLoading && <p className="owner-settings-empty" role="status">Loading tenants...</p>}
+      {tenantsLoading && <p className="owner-settings-empty" role="status">Loading tenants<LoadingDots /></p>}
       {!tenantsLoading && tenantsError && <p className="owner-settings-empty" role="alert">{tenantsError}</p>}
       {!tenantsLoading && !tenantsError && tenants.length === 0 && (
         <p className="owner-settings-empty">No tenants added yet. Add tenants from the dashboard.</p>

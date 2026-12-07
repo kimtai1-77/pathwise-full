@@ -127,6 +127,37 @@
   color: var(--nt-600);
 }
 
+.evidence-expiry-control-toggle {
+  position: relative;
+  display: flex;
+  width: fit-content;
+  align-items: center;
+  gap: 4px;
+  margin: 12px 0 7px;
+  padding: 2px 4px;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--nt-600);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.evidence-expiry-control-toggle svg {
+  width: 18px;
+  height: 18px;
+  fill: currentColor;
+}
+
+.evidence-expiry-control-toggle:hover {
+  border-color: var(--nt-200);
+}
+
+.evidence-expiry-control-toggle[aria-expanded='true'] {
+  border-color: var(--nt-200);
+}
+
 .evidence-expiry-row-side {
   display: flex;
   flex: 0 0 auto;

@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 
 import { BtnMain } from '@/components/ui/buttons/btn-main';
 import { BtnSecondary } from '@/components/ui/buttons/btn-secondary';
+import { LoadingDots } from '@/components/ui/LoadingDots.jsx';
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock.js';
 import { RejectionOnExpiredEvidence } from '@/components/ui/Lightboxes/RejectionOnExpiredEvidence.jsx';
 import { EvidenceValidityDialog } from '@/components/ui/Lightboxes/EvidenceValidityDialog.jsx';
@@ -389,13 +390,13 @@ export function StartFixDrawer({
               </span>
               <span className="evidence-flag">
                 {evidenceLoading
-                  ? 'Loading Evidence'
+                  ? <>Loading Evidence<LoadingDots /></>
                   : evidenceFiles.length === 0
                     ? 'No Evidence'
                     : `${evidenceFiles.length} Evidence File${evidenceFiles.length === 1 ? '' : 's'}`}
               </span>
             </div>
-            {canReviewEvidence && (
+            {canReviewEvidence && (control.tenantControlStatus === 'satisfied' || evidenceFiles.length > 0) && (
               <button
                 className={`start-fix-control-satisfaction${control.tenantControlStatus === 'satisfied' ? ' is-warning' : ''}`}
                 type="button"
@@ -428,6 +429,7 @@ export function StartFixDrawer({
         <section className="start-fix-evidence-wrapper" aria-labelledby="start-fix-evidence-title">
           <div className="start-fix-evidence-heading">
             <h3 className="start-fix-evidence-title" id="start-fix-evidence-title">Evidence</h3>
+            {evidenceFiles.length > 0 && (
             <BtnSecondary
               className="btn-small drawer-evidence-toggle"
               type="button"
@@ -437,14 +439,15 @@ export function StartFixDrawer({
             >
               {showEvidence ? 'Hide evidence' : 'Show evidence'}
             </BtnSecondary>
+            )}
           </div>
           <div
             className="start-fix-evidence-panel"
             id={`start-fix-evidence-panel-${control.id}`}
-            hidden={!showEvidence}
+            hidden={evidenceFiles.length > 0 && !showEvidence}
           >
             {evidenceLoading ? (
-              <p className="start-fix-evidence-message">Loading evidence...</p>
+              <p className="start-fix-evidence-message" role="status">Loading evidence<LoadingDots /></p>
             ) : evidenceError ? (
               <p className="start-fix-evidence-message is-error" role="alert">{evidenceError}</p>
             ) : evidenceFiles.length === 0 ? (
@@ -484,9 +487,11 @@ export function StartFixDrawer({
                         ) : null}
                       </strong>
                       <div className="start-fix-evidence-status-column">
-                        <span className={`start-fix-evidence-status is-${evidence.approvalStatus}`}>
-                          {evidenceStatusLabels[evidence.approvalStatus] || 'Unknown Status'}
-                        </span>
+                        {(evidence.approvalStatus !== 'approved' || evidence.expiryStatus !== 'expired') && (
+                          <span className={`start-fix-evidence-status is-${evidence.approvalStatus}`}>
+                            {evidenceStatusLabels[evidence.approvalStatus] || 'Unknown Status'}
+                          </span>
+                        )}
                       </div>
                     </div>
                     <p className="start-fix-evidence-metadata">

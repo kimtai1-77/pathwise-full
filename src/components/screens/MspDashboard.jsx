@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabaseClient.js';
 import { StrategyRow } from '@/components/ui/dashboard_components/StrategyRow.jsx';
+import { LoadingDots } from '@/components/ui/LoadingDots.jsx';
 import { TenantAddingForm } from '@/components/ui/drawers/TenantAddingForm.jsx';
 import { DashNavbar } from '@/components/ui/dashboard_components/DashNavbar.jsx';
 import { OrgSettings } from '@/components/ui/dashboard_components/OrgSettings.jsx';
@@ -615,7 +616,7 @@ export default function MspDashboard({ user, profile, onSignOut, viewerTenantId 
         userProfile={{
           name: isReadOnlyViewer ? user?.email || 'External viewer' : profileName || user?.user_metadata?.full_name || user?.user_metadata?.name || user?.email || 'Admin',
           email: user?.email,
-          role: profileRole || 'Loading...'
+          role: profileRole || <>Loading<LoadingDots /></>
         }}
       />
 
@@ -741,7 +742,7 @@ export default function MspDashboard({ user, profile, onSignOut, viewerTenantId 
               );
             })}
             {!tenantsCollapsed && tenantsLoading && (
-              <p className="msp-dashboard-tenants-empty">Loading tenants...</p>
+              <p className="msp-dashboard-tenants-empty" role="status">Loading tenants<LoadingDots /></p>
             )}
             {!tenantsCollapsed && !tenantsLoading && tenantsError && (
               <p className="msp-dashboard-tenants-empty" role="alert">{tenantsError}</p>
@@ -761,7 +762,8 @@ export default function MspDashboard({ user, profile, onSignOut, viewerTenantId 
             <>
               <TopDashRow
                 tenantName={selectedTenantDisplayName}
-                scores={Object.values(selectedTenantScores)}
+                scores={Object.values(selectedTenantScores).filter(Number.isFinite)}
+                expectedScoreCount={strategyNames.length}
                 activeMagicLink={activeMagicLink}
                 onOpenMagicLink={() => setMagicLinkViewerOpen(true)}
               />

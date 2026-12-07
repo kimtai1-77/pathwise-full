@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { FunctionsHttpError } from '@supabase/supabase-js';
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock.js';
+import { LoadingDots } from '@/components/ui/LoadingDots.jsx';
 import { BtnSecondary } from '../../../ui/buttons/btn-secondary.jsx';
 import { supabase } from '../../../../lib/supabaseClient.js';
 
@@ -312,7 +313,7 @@ export function TeamSettings({ user, role }) {
       </div>
 
       {membersLoading ? (
-        <p className="owner-settings-empty" role="status">Loading staff members...</p>
+        <p className="owner-settings-empty" role="status">Loading staff members<LoadingDots /></p>
       ) : members.length === 0 && (
         <p className="owner-settings-empty">No staff members yet.</p>
       )}

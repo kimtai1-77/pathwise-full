@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock.js';
+import { LoadingDots } from '@/components/ui/LoadingDots.jsx';
 import './styles/NotesViewer.css';
 
 function formatNoteDate(value) {
@@ -73,7 +74,7 @@ export function NotesViewer({ evidence, loading = false, onClose, onMarkRead, in
         {error && <p className="notes-viewer-error" role="alert">{error}</p>}
 
         {loading ? (
-          <p className="notes-viewer-empty" role="status">Loading notes...</p>
+          <p className="notes-viewer-empty" role="status">Loading notes<LoadingDots /></p>
         ) : notes.length === 0 ? (
           <p className="notes-viewer-empty">No notes for this evidence.</p>
         ) : (

@@ -6,6 +6,7 @@ import ForgotPasswordForm from '@/components/logging_in/forgotPasswordForm.jsx'
 import UpdatePasswordForm from '@/components/logging_in/updatePasswordForm.jsx'
 import MspDashboard from '@/components/screens/MspDashboard.jsx'
 import ExternalViewerPage from '@/components/screens/ExternalViewerPage.jsx'
+import { LoadingDots } from '@/components/ui/LoadingDots.jsx'
 import { safeNextPath } from '@/lib/safe-next-path.js'
 import { supabase } from '@/lib/supabaseClient.js'
 import './App.css'
@@ -132,7 +133,7 @@ function App() {
             onComplete={() => undefined}
           />
         ) : !authReady || (user && accountCheckUserId !== user.id) ? (
-          <p role='status'>Loading your workspace...</p>
+          <p role='status'>Loading your workspace<LoadingDots /></p>
         ) : view === 'update-password' ? (
           <UpdatePasswordForm
             onPasswordUpdated={handlePasswordUpdated}

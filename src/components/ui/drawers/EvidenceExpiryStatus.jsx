@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock.js';
 import { EvidenceValidityDialog } from '@/components/ui/Lightboxes/EvidenceValidityDialog.jsx';
+import { LoadingDots } from '@/components/ui/LoadingDots.jsx';
 import { formatEvidenceExpiry } from '@/utils/evidenceExpiry.js';
 import './styles/EvidenceExpiryStatus.css';
 
@@ -21,6 +22,8 @@ export function EvidenceExpiryStatus({
   strategyName,
   status,
   evidenceFiles = [],
+  evidenceLoading = false,
+  evidenceError = '',
   readOnly = false,
   onClose,
   onOpenEvidenceFile,
@@ -34,6 +37,7 @@ export function EvidenceExpiryStatus({
   const [workingEvidenceId, setWorkingEvidenceId] = useState('');
   const [error, setError] = useState('');
   const [page, setPage] = useState(1);
+  const [expandedControls, setExpandedControls] = useState(() => new Set());
   const fileInputs = useRef(new Map());
   useBodyScrollLock(true);
 
@@ -44,6 +48,15 @@ export function EvidenceExpiryStatus({
   const pageCount = Math.max(1, Math.ceil(visibleEvidence.length / 25));
   const currentPage = Math.min(page, pageCount);
   const pageEvidence = visibleEvidence.slice((currentPage - 1) * 25, currentPage * 25);
+
+  function toggleControl(evidenceId) {
+    setExpandedControls((current) => {
+      const next = new Set(current);
+      if (next.has(evidenceId)) next.delete(evidenceId);
+      else next.add(evidenceId);
+      return next;
+    });
+  }
 
   async function openEvidenceFile(evidence) {
     if (!evidence.filePath || workingEvidenceId) return;
@@ -125,7 +138,8 @@ export function EvidenceExpiryStatus({
               {isExpired ? 'EXPIRED EVIDENCE' : 'EXPIRING EVIDENCE'}
             </span>
             <h2 id="evidence-expiry-title">
-              {isExpired ? 'Evidence expired' : 'Almost expiring'} ({visibleEvidence.length})
+              {isExpired ? 'Evidence expired' : 'Almost expiring'}
+              {!evidenceLoading && !evidenceError && ` (${visibleEvidence.length})`}
             </h2>
             <p>{strategyName}</p>
           </div>
@@ -138,8 +152,14 @@ export function EvidenceExpiryStatus({
 
         {error && <p className="evidence-expiry-error" role="alert">{error}</p>}
         <ol className="evidence-expiry-list">
-          {visibleEvidence.length === 0 ? (
-            <li className="evidence-expiry-empty">No matching evidence.</li>
+          {evidenceLoading ? (
+            <li className="evidence-expiry-empty" role="status" aria-label="Loading evidence">
+              Loading<LoadingDots />
+            </li>
+          ) : evidenceError ? (
+            <li className="evidence-expiry-empty" role="alert">{evidenceError}</li>
+          ) : visibleEvidence.length === 0 ? (
+            <li className="evidence-expiry-empty">{isExpired ? 'No expired evidence' : 'No evidence is almost expiring'}</li>
           ) : pageEvidence.map((evidence) => (
             <li className="evidence-expiry-row" key={evidence.id}>
               <div className="evidence-expiry-row-main">
@@ -148,14 +168,39 @@ export function EvidenceExpiryStatus({
                   <p className={`evidence-expiry-state${isExpired ? ' is-expired' : ''}`}>
                     {formatEvidenceExpiry({ status: evidence.expiryStatus, days: evidence.expiryDays })}
                   </p>
-                  <p className="evidence-expiry-control">
+                  {isExpired && (
+                    <button
+                      className="evidence-expiry-control-toggle"
+                      type="button"
+                      aria-expanded={expandedControls.has(evidence.id)}
+                      aria-controls={`evidence-expiry-control-${evidence.id}`}
+                      onClick={() => toggleControl(evidence.id)}
+                    >
+                      {expandedControls.has(evidence.id) ? 'Hide control' : 'Show control'}
+                      <svg 
+                        viewBox="0 -960 960 960" 
+                        aria-hidden="true"
+                        >
+                        <path d={expandedControls.has(evidence.id)
+                          ? 'M480-528 296-344l-56-56 240-240 240 240-56 56-184-184Z'
+                          : 'M480-344 240-584l56-56 184 184 184-184 56 56-240 240Z'} />
+                      </svg>
+                    </button>
+                  )}
+                  <p
+                    className="evidence-expiry-control"
+                    id={`evidence-expiry-control-${evidence.id}`}
+                    hidden={isExpired && !expandedControls.has(evidence.id)}
+                  >
                     {evidence.controlCode} · {evidence.controlName}
                   </p>
                 </div>
                 <div className="evidence-expiry-row-side">
-                  <span className={`evidence-expiry-approval is-${evidence.approvalStatus}`}>
-                    {approvalLabels[evidence.approvalStatus] || 'Unknown status'}
-                  </span>
+                  {(evidence.approvalStatus !== 'approved' || evidence.expiryStatus !== 'expired') && (
+                    <span className={`evidence-expiry-approval is-${evidence.approvalStatus}`}>
+                      {approvalLabels[evidence.approvalStatus] || 'Unknown status'}
+                    </span>
+                  )}
                   {!readOnly && (
                     <button
                       className="evidence-expiry-renew"
@@ -215,7 +260,7 @@ export function EvidenceExpiryStatus({
             </li>
           ))}
         </ol>
-        {pageCount > 1 && (
+        {pageCount > 1 && !evidenceLoading && !evidenceError && (
           <nav className="evidence-expiry-pagination" aria-label="Evidence status pages">
             <span>{visibleEvidence.length} files</span>
             <div>

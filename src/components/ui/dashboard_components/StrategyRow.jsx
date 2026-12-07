@@ -477,20 +477,20 @@ export function StrategyRow({
     }));
   const missingItems = whatsMissing.length;
   const score = calculateStrategyScore(maxControls, missingItems) ?? 0;
+  const evidenceLoading = Boolean(tenantId) && (loading || (controls.length > 0 && evidenceStatusState.queryKey !== evidenceQueryKey));
+  const evidenceError = loadError || (evidenceStatusState.queryKey === evidenceQueryKey ? evidenceStatusState.error : '');
 
   useEffect(() => {
     if (
-      !loading &&
       tenantId &&
-      !loadError &&
-      controls.length > 0 &&
       strategyName &&
       maturityLevel !== undefined &&
       maturityLevel !== null
     ) {
-      onScoreChange?.(strategyName, score, maturityLevel);
+      const currentScore = !evidenceLoading && !evidenceError && controls.length > 0 ? score : null;
+      onScoreChange?.(strategyName, currentScore, maturityLevel);
     }
-  }, [controls.length, loadError, loading, maturityLevel, onScoreChange, score, strategyName, tenantId]);
+  }, [controls.length, evidenceError, evidenceLoading, maturityLevel, onScoreChange, score, strategyName, tenantId]);
 
   if (!strategyName || !maturityLevel) return null;
 
@@ -677,7 +677,7 @@ export function StrategyRow({
         return { success: false, error: evidenceStatusState.error };
       }
       if (!control || (evidenceByControl[control.id] || []).length === 0) {
-        return { success: false, error: 'At least one evidence file is required before this control can be marked satisfied.' };
+        return { success: false, error: 'At least one evidence file is required before this control can be marked as met.' };
       }
       const evidenceFiles = evidenceByControl[control.id] || [];
       if (evidenceFiles.some((evidence) => evidence.isRejectedUnresolved)) {
@@ -818,6 +818,8 @@ export function StrategyRow({
     <article className="strategy-row-cont">
       <StrategyScoreCard
         strategyName={strategyName}
+        loading={evidenceLoading}
+        error={tenantId ? evidenceError : 'Select a tenant to load controls.'}
         complianceStatus={complianceStatus}
         maxControls={maxControls}
         missingItems={missingItems}
@@ -834,6 +836,8 @@ export function StrategyRow({
         error={tenantId ? loadError : 'Select a tenant to load controls.'}
         evidenceByControl={evidenceByControl}
         evidenceError={evidenceStatusState.queryKey === evidenceQueryKey ? evidenceStatusState.error : ''}
+        notificationLoading={evidenceLoading}
+        notificationError={evidenceError}
         onOpenFixDrawer={(control, notification = null) => {
           setFixNotification(notification);
           setFixControl(control);
@@ -882,6 +886,8 @@ export function StrategyRow({
           strategyName={strategyName}
           status={expiryDrawerStatus}
           evidenceFiles={allEvidenceFiles}
+          evidenceLoading={loading || (controls.length > 0 && evidenceStatusState.queryKey !== evidenceQueryKey)}
+          evidenceError={loadError || (evidenceStatusState.queryKey === evidenceQueryKey ? evidenceStatusState.error : '')}
           readOnly={isReadOnly}
           onClose={() => setExpiryDrawerStatus('')}
           onOpenEvidenceFile={handleOpenEvidenceFile}

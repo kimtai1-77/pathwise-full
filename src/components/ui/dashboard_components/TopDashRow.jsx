@@ -2,7 +2,7 @@
 import { OverallScoreCard } from './OverallScoreCard.jsx';
 import './styles/TopDashRow.css';
 
-export function TopDashRow({ tenantName, scores = [], activeMagicLink, onOpenMagicLink }) {
+export function TopDashRow({ tenantName, scores = [], expectedScoreCount, activeMagicLink, onOpenMagicLink }) {
   return (
     <div className="top-row-wrapper">
       <div className="top-row-cont">
@@ -29,7 +29,7 @@ export function TopDashRow({ tenantName, scores = [], activeMagicLink, onOpenMag
       </div>
 
       <div className="overall-score-card-placeholder">
-        <OverallScoreCard scores={scores} />
+        <OverallScoreCard scores={scores} expectedScoreCount={expectedScoreCount} />
       </div>
     </div>
   );

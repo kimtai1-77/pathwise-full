@@ -1,9 +1,12 @@
 
 import { calculateStrategyScore } from '@/utils/calculateStrategyScore';
+import { LoadingDots } from '@/components/ui/LoadingDots.jsx';
 import './styles/StrategyScoreCard.css';
 
 export function StrategyScoreCard({  
   strategyName,
+  loading = false,
+  error = '',
   complianceStatus = 'low', // 'high' (green), 'medium' (yellow), or 'low' (red)
   maxControls = 0,
   missingItems = 0,
@@ -35,7 +38,7 @@ export function StrategyScoreCard({
               cx="45"
               cy="45"
             />
-            <circle
+            {!loading && !error && <circle
               className={`progress-ring-fill ${complianceStatus}`}
               strokeWidth="8"
               strokeDasharray={circumference}
@@ -45,15 +48,22 @@ export function StrategyScoreCard({
               r={radius}
               cx="45"
               cy="45"
-            />
+            />}
           </svg>
-          <div className="strategy-score-value">{score}%</div>
+          <div className="strategy-score-value" aria-hidden={loading || Boolean(error)}>
+            {loading ? <LoadingDots /> : error ? null : `${score}%`}
+          </div>
         </div>
       </div>
 
       {/* Right Column: Content Container */}
       <div className="strategy-card-cont">
         <h5 className="strategy-name">{strategyName}</h5>
+        {loading ? (
+          <p className="strategy-score-feedback" role="status">Loading</p>
+        ) : error ? (
+          <p className="strategy-score-feedback" role="alert">{error}</p>
+        ) : <>
         <div className="strategy-card-heading">
           {satisfiedControlsCount > 0 ? (
             <button
@@ -91,12 +101,13 @@ export function StrategyScoreCard({
                 aria-label={`${expiredEvidenceCount} evidence files expired`}
                 onClick={onOpenExpiredEvidence}
               >
+                <span>Evidence expired:</span>
                 <span>{expiredEvidenceCount}</span>
-                <span>Evidence expired</span>
               </button>
             )}
           </div>
         )}
+        </>}
       </div>
     </div>
   );

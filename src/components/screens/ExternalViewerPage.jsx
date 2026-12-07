@@ -5,6 +5,7 @@ import { DashNavbar } from '@/components/ui/dashboard_components/DashNavbar.jsx'
 import { TopDashRow } from '@/components/ui/dashboard_components/TopDashRow.jsx'
 import { StrategyRow } from '@/components/ui/dashboard_components/StrategyRow.jsx'
 import { MaturityLevelGuard } from '@/components/ui/Lightboxes/MaturityLevelGuard.jsx'
+import { LoadingDots } from '@/components/ui/LoadingDots.jsx'
 import './MspDashboard.css'
 import './ExternalViewerPage.css'
 
@@ -269,14 +270,15 @@ export default function ExternalViewerPage({ user, onSignOut, linkId, isPreview 
 
       <main className="viewed-link-main">
         {loading ? (
-          <p className="viewed-link-message" role="status">Loading shared dashboard...</p>
+          <p className="viewed-link-message" role="status">Loading shared dashboard<LoadingDots /></p>
         ) : pageError ? (
           <p className="viewed-link-message is-error" role="alert">{pageError}</p>
         ) : tenant && (
           <>
             <TopDashRow
               tenantName={tenant.display_name}
-              scores={Object.values(strategyScores[activeMaturityLevel] || {})}
+              scores={Object.values(strategyScores[activeMaturityLevel] || {}).filter(Number.isFinite)}
+              expectedScoreCount={strategyNames.length}
             />
 
             <section className="msp-dashboard-strategies" aria-labelledby="viewed-link-strategies-title">

@@ -2,6 +2,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import ControlsImplemented from './ControlsImplemented.jsx';
+import { LoadingDots } from '@/components/ui/LoadingDots.jsx';
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock.js';
 import './styles/WhatsMissingCard.css';
 
@@ -32,6 +33,8 @@ export function WhatsMissingCard({
   error = '',
   evidenceByControl = {},
   evidenceError = '',
+  notificationLoading = false,
+  notificationError = '',
   onOpenFixDrawer,
   canResetControls = false,
   onResetControls,
@@ -109,23 +112,23 @@ export function WhatsMissingCard({
     });
   };
 
-  if (loading) {
+  if (!notificationsOpen && (loading || (notificationLoading && whatsMissing.length === 0))) {
     return (
       <div className="missing-card-cont loading">
-        <p>Loading control gaps...</p>
+        <p role="status">Loading control gaps<LoadingDots /></p>
       </div>
     );
   }
 
-  if (error) {
+  if (!notificationsOpen && (error || (notificationError && whatsMissing.length === 0))) {
     return (
       <div className="missing-card-cont loading" role="alert">
-        <p>{error}</p>
+        <p>{error || notificationError}</p>
       </div>
     );
   }
 
-  if (whatsMissing.length === 0) {
+  if (whatsMissing.length === 0 && !notificationsOpen && !notificationLoading && !notificationError) {
     return (
       <div className="missing-card-cont all-compliant">
         <ControlsImplemented canReset={canResetControls} onReset={onResetControls} />
@@ -183,7 +186,9 @@ export function WhatsMissingCard({
                       value: 'approved',
                       className: 'approved',
                       label: 'One or more files have been approved',
-                      visible: evidenceFiles.some((evidence) => evidence.approvalStatus === 'approved'),
+                      visible: evidenceFiles.some((evidence) => (
+                        evidence.isCurrent && evidence.expiryStatus !== 'expired' && evidence.approvalStatus === 'approved'
+                      )),
                     },
                     {
                       value: 'admin_note',
@@ -296,7 +301,13 @@ export function WhatsMissingCard({
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path strokeLinecap="round" d="m6 6 12 12M18 6 6 18" /></svg>
               </button>
             </header>
-            {notificationControls.length === 0 && <p className="notifications-drawer-empty">No notifications.</p>}
+            {notificationLoading ? (
+              <p className="notifications-drawer-empty" role="status">Loading<LoadingDots /></p>
+            ) : notificationError ? (
+              <p className="notifications-drawer-empty" role="alert">{notificationError}</p>
+            ) : notificationControls.length === 0 ? (
+              <p className="notifications-drawer-empty">No notifications.</p>
+            ) : (
             <ul className="notifications-drawer-list">
               {notificationControls.map(({ control, items }) => (
                 <li className="notifications-drawer-control" key={control.id}>
@@ -335,6 +346,7 @@ export function WhatsMissingCard({
                 </li>
               ))}
             </ul>
+            )}
           </aside>
         </div>,
         document.body

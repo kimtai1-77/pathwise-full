@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock.js';
+import { LoadingDots } from '@/components/ui/LoadingDots.jsx';
 import { formatEvidenceExpiry } from '@/utils/evidenceExpiry.js';
 import { NotesViewer } from './NotesViewer.jsx';
 import './styles/ControlsSatisfied.css';
@@ -197,7 +198,7 @@ export function ControlsSatisfied({
                 {isExpanded && (
                   <div className="controls-satisfied-details" id={`satisfied-control-${control.tenantControlId}`}>
                     {evidenceLoading ? (
-                      <p className="controls-satisfied-empty" role="status">Loading evidence...</p>
+                      <p className="controls-satisfied-empty" role="status">Loading evidence<LoadingDots /></p>
                     ) : evidenceFiles.length === 0 ? (
                       <p className="controls-satisfied-empty">No evidence has been submitted for this control.</p>
                     ) : (
@@ -229,9 +230,11 @@ export function ControlsSatisfied({
                                 ) : null}
                               </strong>
                               <div className="controls-satisfied-evidence-aside">
-                                <span className={`controls-satisfied-evidence-status is-${evidence.approvalStatus}`}>
-                                  {evidenceStatusLabels[evidence.approvalStatus] || 'Unknown status'}
-                                </span>
+                                {(evidence.approvalStatus !== 'approved' || evidence.expiryStatus !== 'expired') && (
+                                  <span className={`controls-satisfied-evidence-status is-${evidence.approvalStatus}`}>
+                                    {evidenceStatusLabels[evidence.approvalStatus] || 'Unknown status'}
+                                  </span>
+                                )}
                               </div>
                             </div>
                             <p>Uploaded by {evidence.uploadedBy} · {formatDate(evidence.uploadedAt)}</p>
