@@ -6,7 +6,7 @@ import { uploadEvidenceFile } from '@/utils/services/uploadEvidence.js';
 import { StrategyScoreCard } from './StrategyScoreCard.jsx';
 import { WhatsMissingCard } from './WhatsMissingCard.jsx';
 import { StartFixDrawer } from '@/components/ui/drawers/StartFixDrawer.jsx';
-import { ControlsSatisfied } from '@/components/ui/drawers/ControlsSatisfied.jsx';
+import { MetControls } from '@/components/ui/drawers/MetControls.jsx';
 import { EvidenceExpiryStatus } from '@/components/ui/drawers/EvidenceExpiryStatus.jsx';
 import { EvidenceHistory } from '@/components/ui/Lightboxes/EvidenceHistory.jsx';
 import { calculateStrategyScore } from '@/utils/calculateStrategyScore.js';
@@ -34,7 +34,7 @@ export function StrategyRow({
   const [loadError, setLoadError] = useState('');
   const [fixControl, setFixControl] = useState(null);
   const [fixNotification, setFixNotification] = useState(null);
-  const [controlsSatisfiedOpen, setControlsSatisfiedOpen] = useState(false);
+  const [metControlsOpen, setMetControlsOpen] = useState(false);
   const [evidenceRefreshKey, setEvidenceRefreshKey] = useState(0);
   const [expiryClock, setExpiryClock] = useState(() => Date.now());
   const [expiryDrawerStatus, setExpiryDrawerStatus] = useState('');
@@ -469,7 +469,7 @@ export function StrategyRow({
     ? controlsWithEffectiveExpiry.find((control) => control.id === fixControl.id) || fixControl
     : null;
   const whatsMissing = controlsWithEffectiveExpiry.filter((control) => control.tenantControlStatus !== 'satisfied');
-  const satisfiedControls = controlsWithEffectiveExpiry
+  const metControls = controlsWithEffectiveExpiry
     .filter((control) => control.tenantControlStatus === 'satisfied')
     .map((control) => ({
       ...control,
@@ -823,8 +823,8 @@ export function StrategyRow({
         complianceStatus={complianceStatus}
         maxControls={maxControls}
         missingItems={missingItems}
-        satisfiedControlsCount={satisfiedControls.length}
-        onOpenSatisfiedControls={() => setControlsSatisfiedOpen(true)}
+        metControlsCount={metControls.length}
+        onOpenMetControls={() => setMetControlsOpen(true)}
         expiringEvidenceCount={expiringEvidenceFiles.length}
         expiredEvidenceCount={expiredEvidenceFiles.length}
         onOpenExpiringEvidence={() => setExpiryDrawerStatus('expiring')}
@@ -865,10 +865,10 @@ export function StrategyRow({
         onOpenEvidenceFile={handleOpenEvidenceFile}
         onOpenEvidenceHistory={setHistoryEvidenceId}
       />
-      {controlsSatisfiedOpen && satisfiedControls.length > 0 && (
-        <ControlsSatisfied
+      {metControlsOpen && metControls.length > 0 && (
+        <MetControls
           strategyName={strategyName}
-          controls={satisfiedControls}
+          controls={metControls}
           evidenceByControl={evidenceByControl}
           evidenceLoading={evidenceStatusState.queryKey !== evidenceQueryKey}
           evidenceError={evidenceStatusState.queryKey === evidenceQueryKey ? evidenceStatusState.error : ''}
@@ -878,7 +878,7 @@ export function StrategyRow({
           onOpenEvidenceHistory={setHistoryEvidenceId}
           onMarkEvidenceRead={isReadOnly ? undefined : handleMarkEvidenceRead}
           onMarkNoteRead={isReadOnly ? undefined : handleMarkNoteRead}
-          onClose={() => setControlsSatisfiedOpen(false)}
+          onClose={() => setMetControlsOpen(false)}
         />
       )}
       {expiryDrawerStatus && (

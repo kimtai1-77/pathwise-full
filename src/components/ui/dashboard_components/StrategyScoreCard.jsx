@@ -10,8 +10,8 @@ export function StrategyScoreCard({
   complianceStatus = 'low', // 'high' (green), 'medium' (yellow), or 'low' (red)
   maxControls = 0,
   missingItems = 0,
-  satisfiedControlsCount = 0,
-  onOpenSatisfiedControls,
+  metControlsCount = 0,
+  onOpenMetControls,
   expiringEvidenceCount = 0,
   expiredEvidenceCount = 0,
   onOpenExpiringEvidence,
@@ -65,17 +65,17 @@ export function StrategyScoreCard({
           <p className="strategy-score-feedback" role="alert">{error}</p>
         ) : <>
         <div className="strategy-card-heading">
-          {satisfiedControlsCount > 0 ? (
+          {metControlsCount > 0 ? (
             <button
-              className="badge satisfied-controls-toggle"
+              className="badge met-controls-toggle"
               type="button"
-              aria-label={`View ${satisfiedControlsCount} satisfied controls for ${strategyName}`}
-              onClick={onOpenSatisfiedControls}
+              aria-label={`View ${metControlsCount} met controls for ${strategyName}`}
+              onClick={onOpenMetControls}
             >
-              Met controls: {satisfiedControlsCount}
+              Met controls: {metControlsCount}
             </button>
           ) : (
-            <span className="badge satisfied-controls-toggle is-empty">
+            <span className="badge met-controls-toggle is-empty">
               Met controls: 0
             </span>
           )}

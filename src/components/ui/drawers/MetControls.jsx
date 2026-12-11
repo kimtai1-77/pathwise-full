@@ -3,7 +3,7 @@ import { useBodyScrollLock } from '@/hooks/useBodyScrollLock.js';
 import { LoadingDots } from '@/components/ui/LoadingDots.jsx';
 import { formatEvidenceExpiry } from '@/utils/evidenceExpiry.js';
 import { NotesViewer } from './NotesViewer.jsx';
-import './styles/ControlsSatisfied.css';
+import './styles/MetControls.css';
 
 const evidenceStatusLabels = {
   pending_approval: 'Pending approval',
@@ -17,7 +17,7 @@ function formatDate(value) {
   return Number.isNaN(date.getTime()) ? '' : date.toLocaleString();
 }
 
-export function ControlsSatisfied({
+export function MetControls({
   strategyName,
   controls = [],
   evidenceByControl = {},
@@ -92,54 +92,47 @@ export function ControlsSatisfied({
   }
 
   return (
-    <div className="controls-satisfied-overlay" onClick={onClose}>
+    <div className="met-controls-overlay" onClick={onClose}>
       <aside
-        className="controls-satisfied-drawer"
+        className="met-controls-drawer"
         role="dialog"
         aria-modal="true"
-        aria-labelledby="controls-satisfied-title"
+        aria-labelledby="met-controls-title"
         onClick={(event) => event.stopPropagation()}
       >
-        <header className="controls-satisfied-header">
+        <header className="met-controls-header">
           <div>
-            <span className="controls-satisfied-eyebrow">IMPLEMENTED CONTROLS</span>
-            <h2 id="controls-satisfied-title">Met controls ({controls.length})</h2>
+            <h2 id="met-controls-title">Met controls ({controls.length})</h2>
             <p>{strategyName}</p>
           </div>
-          <button className="controls-satisfied-close" type="button" onClick={onClose} aria-label="Close satisfied controls">
+          <button className="met-controls-close" type="button" onClick={onClose} aria-label="Close met controls">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
               <path strokeLinecap="round" d="m6 6 12 12M18 6 6 18" />
             </svg>
           </button>
         </header>
 
-        {evidenceError && <p className="controls-satisfied-error" role="alert">{evidenceError}</p>}
-        {fileOpenError && <p className="controls-satisfied-error" role="alert">{fileOpenError}</p>}
-        {resetError && <p className="controls-satisfied-error" role="alert">{resetError}</p>}
+        {evidenceError && <p className="met-controls-error" role="alert">{evidenceError}</p>}
+        {fileOpenError && <p className="met-controls-error" role="alert">{fileOpenError}</p>}
+        {resetError && <p className="met-controls-error" role="alert">{resetError}</p>}
 
-        <ol className="controls-satisfied-list">
+        <ol className="met-controls-list">
           {controls.map((control) => {
             const isExpanded = expandedControlId === control.tenantControlId;
             const evidenceFiles = evidenceByControl[control.id] || [];
             const satisfiedAt = formatDate(control.satisfiedOn);
 
             return (
-              <li className="controls-satisfied-item" key={control.tenantControlId}>
-                <div className="controls-satisfied-control-row">
-                  <button
-                    className="controls-satisfied-control-toggle"
-                    type="button"
-                    aria-expanded={isExpanded}
-                    aria-controls={`satisfied-control-${control.tenantControlId}`}
-                    onClick={() => setExpandedControlId(isExpanded ? '' : control.tenantControlId)}
-                  >
-                    <span className="controls-satisfied-code">{control.control_code}</span>
-                    <span className="controls-satisfied-name">{control.name}</span>
-                    <span className="controls-satisfied-status">Satisfied</span>
-                  </button>
+              <li className="met-controls-item" key={control.tenantControlId}>
+                <div className="met-controls-control-row">
+                  <div className="met-controls-control-info">
+                    <span className="met-controls-code">{control.control_code}</span>
+                    <span className="met-controls-name">{control.name}</span>
+                    <span className="met-controls-status">Met</span>
+                  </div>
                   {canReset && (
                     <button
-                      className="controls-satisfied-reset"
+                      className="met-controls-reset"
                       type="button"
                       disabled={Boolean(resettingControlId)}
                       onClick={() => {
@@ -151,18 +144,17 @@ export function ControlsSatisfied({
                     </button>
                   )}
                 </div>
-
-                <div className="controls-satisfied-meta-row">
+                <div className="met-controls-meta-row">
                   {satisfiedAt && (
-                    <p className="controls-satisfied-meta">
-                      Satisfied by {control.satisfiedByName || 'Unknown user'} · {satisfiedAt}
+                    <p className="met-controls-meta">
+                      Marked met by {control.satisfiedByName || 'Unknown user'} · {satisfiedAt}
                     </p>
                   )}
                   <button
-                    className="controls-satisfied-disclosure"
+                    className="met-controls-disclosure"
                     type="button"
                     aria-expanded={isExpanded}
-                    aria-controls={`satisfied-control-${control.tenantControlId}`}
+                    aria-controls={`met-control-${control.tenantControlId}`}
                     onClick={() => setExpandedControlId(isExpanded ? '' : control.tenantControlId)}
                   >
                     <span>{isExpanded ? 'Close evidence' : 'View evidence'}</span>
@@ -177,9 +169,9 @@ export function ControlsSatisfied({
                 </div>
 
                 {resetConfirmationId === control.tenantControlId && (
-                  <div className="controls-satisfied-confirm" role="group" aria-label={`Confirm reset for ${control.control_code}`}>
+                  <div className="met-controls-confirm" role="group" aria-label={`Confirm reset for ${control.control_code}`}>
                     <p>Reset this control to the missing list? Its evidence and notes will remain.</p>
-                    <div className="controls-satisfied-confirm-actions">
+                    <div className="met-controls-confirm-actions">
                       <button type="button" onClick={() => setResetConfirmationId('')} disabled={Boolean(resettingControlId)}>
                         Cancel
                       </button>
@@ -196,13 +188,13 @@ export function ControlsSatisfied({
                 )}
 
                 {isExpanded && (
-                  <div className="controls-satisfied-details" id={`satisfied-control-${control.tenantControlId}`}>
+                  <div className="met-controls-details" id={`met-control-${control.tenantControlId}`}>
                     {evidenceLoading ? (
-                      <p className="controls-satisfied-empty" role="status">Loading evidence<LoadingDots /></p>
+                      <p className="met-controls-empty" role="status">Loading evidence<LoadingDots /></p>
                     ) : evidenceFiles.length === 0 ? (
-                      <p className="controls-satisfied-empty">No evidence has been submitted for this control.</p>
+                      <p className="met-controls-empty">No evidence has been submitted for this control.</p>
                     ) : (
-                      <ul className="controls-satisfied-evidence-list">
+                      <ul className="met-controls-evidence-list">
                         {evidenceFiles.map((evidence) => {
                           const unreadNotesCount = evidence.notes?.filter((note) => note.isUnread).length ?? 0;
                           const expiryLabel = evidence.expiryStatus === 'expiring'
@@ -211,27 +203,27 @@ export function ControlsSatisfied({
                               ? `(${formatEvidenceExpiry({ status: evidence.expiryStatus, days: evidence.expiryDays }).toLowerCase()})`
                               : '';
                           return (
-                          <li className="controls-satisfied-evidence" id={`satisfied-evidence-${control.tenantControlId}-${evidence.id}`} key={evidence.id}>
-                            <div className="controls-satisfied-evidence-heading">
-                              <strong className="controls-satisfied-evidence-filename">
+                          <li className="met-controls-evidence" id={`met-evidence-${control.tenantControlId}-${evidence.id}`} key={evidence.id}>
+                            <div className="met-controls-evidence-heading">
+                              <strong className="met-controls-evidence-filename">
                                 {evidence.fileName}
                                 {evidence.supersededById ? (
                                   <button
-                                    className="controls-satisfied-updated-link"
+                                    className="met-controls-updated-link"
                                     type="button"
-                                    onClick={() => document.getElementById(`satisfied-evidence-${control.tenantControlId}-${evidence.supersededById}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })}
+                                    onClick={() => document.getElementById(`met-evidence-${control.tenantControlId}-${evidence.supersededById}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })}
                                   >
                                     (updated)
                                   </button>
                                 ) : expiryLabel ? (
-                                  <span className={`controls-satisfied-expiry-label is-${evidence.expiryStatus}`}>
+                                  <span className={`met-controls-expiry-label is-${evidence.expiryStatus}`}>
                                     {expiryLabel}
                                   </span>
                                 ) : null}
                               </strong>
-                              <div className="controls-satisfied-evidence-aside">
+                              <div className="met-controls-evidence-aside">
                                 {(evidence.approvalStatus !== 'approved' || evidence.expiryStatus !== 'expired') && (
-                                  <span className={`controls-satisfied-evidence-status is-${evidence.approvalStatus}`}>
+                                  <span className={`met-controls-evidence-status is-${evidence.approvalStatus}`}>
                                     {evidenceStatusLabels[evidence.approvalStatus] || 'Unknown status'}
                                   </span>
                                 )}
@@ -248,8 +240,8 @@ export function ControlsSatisfied({
                             {evidence.approvalStatus === 'rejected' && evidence.reviewReason && (
                               <p><strong>Reason:</strong> {evidence.reviewReason}</p>
                             )}
-                            <div className="controls-satisfied-evidence-actions">
-                              <div className="controls-satisfied-evidence-primary-actions">
+                            <div className="met-controls-evidence-actions">
+                              <div className="met-controls-evidence-primary-actions">
                                 <button
                                   type="button"
                                   disabled={Boolean(fileOpeningId)}
@@ -258,7 +250,7 @@ export function ControlsSatisfied({
                                   {fileOpeningId === evidence.id ? 'Opening...' : 'Open file'}
                                 </button>
                                 <button
-                                  className="controls-satisfied-history-link"
+                                  className="met-controls-history-link"
                                   type="button"
                                   onClick={() => onOpenEvidenceHistory?.(evidence.id)}
                                 >

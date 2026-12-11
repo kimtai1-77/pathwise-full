@@ -82,10 +82,10 @@ export async function fetchTenantNotifications(tenantIds, userId) {
   const noteReads = await fetchRowsByIds('evidence_note_reads', 'note_id', 'note_id', noteIds);
   const readNoteIds = new Set(noteReads.map((read) => read.note_id));
   const evidenceById = new Map(evidence.map((item) => [item.id, item]));
-  const satisfiedControlsByTenant = new Map(tenantIds.map((tenantId) => [tenantId, new Set()]));
+  const metControlsByTenant = new Map(tenantIds.map((tenantId) => [tenantId, new Set()]));
   for (const control of tenantControls) {
     if (control.status === 'satisfied') {
-      satisfiedControlsByTenant.get(control.tenant_id)?.add(control.control_id);
+      metControlsByTenant.get(control.tenant_id)?.add(control.control_id);
     }
   }
   const successorByEvidenceId = new Map(
@@ -106,7 +106,7 @@ export async function fetchTenantNotifications(tenantIds, userId) {
   const statusSetsByTenant = new Map(tenantIds.map((tenantId) => [tenantId, new Set()]));
 
   for (const item of evidence) {
-    if (satisfiedControlsByTenant.get(item.tenant_id)?.has(item.control_id)) continue;
+    if (metControlsByTenant.get(item.tenant_id)?.has(item.control_id)) continue;
     const status = item.approval_status || 'pending_approval';
     const tenantStatuses = statusSetsByTenant.get(item.tenant_id);
     const readAt = evidenceReadAtById.get(item.id);
@@ -123,7 +123,7 @@ export async function fetchTenantNotifications(tenantIds, userId) {
   for (const note of notes) {
     if (note.created_by !== userId && !readNoteIds.has(note.id)) {
       const item = evidenceById.get(note.evidence_id);
-      if (item && !satisfiedControlsByTenant.get(item.tenant_id)?.has(item.control_id)) {
+      if (item && !metControlsByTenant.get(item.tenant_id)?.has(item.control_id)) {
         statusSetsByTenant.get(item.tenant_id)?.add('note');
       }
     }

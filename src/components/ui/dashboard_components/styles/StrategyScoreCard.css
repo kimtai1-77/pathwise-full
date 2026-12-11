@@ -115,28 +115,28 @@
   text-transform: uppercase;
 }
 
-.satisfied-controls-toggle {
+.met-controls-toggle {
   font-family: inherit;
   text-align: left;
   text-transform: none;
 }
 
-button.satisfied-controls-toggle {
+button.met-controls-toggle {
   cursor: pointer;
 }
 
-button.satisfied-controls-toggle:hover {
+button.met-controls-toggle:hover {
   border-color: var(--sc-300);
   background-color: var(--sc-700);
   color: var(--nt-050);
 }
 
-button.satisfied-controls-toggle:focus-visible {
+button.met-controls-toggle:focus-visible {
   outline: 2px solid var(--p-300);
   outline-offset: 2px;
 }
 
-.satisfied-controls-toggle.is-empty {
+.met-controls-toggle.is-empty {
   opacity: 0.75;
 }
 

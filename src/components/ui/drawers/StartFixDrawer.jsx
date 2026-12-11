@@ -360,7 +360,7 @@ export function StartFixDrawer({
               aria-controls="control-name-panel"
               onClick={() => setExpandedControlId(showControl ? null : control.id)}
             >
-              <span>Show control</span>
+              <span>{showControl ? 'Hide control' : 'Show control'}</span>
               <svg
                 className="control-disclosure-arrow"
                 viewBox="0 0 24 24"
